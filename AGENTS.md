@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Frontend/API boundary
+- Keep route and UI code independent of providers: route all backend access through module services and one shared API client, with DTOs and mappings outside presentation code.
+- Read the API base URL from environment configuration and keep bearer-token retrieval and HTTP error handling centralized so replacing the API does not require rewriting screens.

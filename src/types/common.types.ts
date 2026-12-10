@@ -1,0 +1,65 @@
+import type { ApiQueryParams } from "@/services/api/apiClient";
+
+export type ListParams = ApiQueryParams;
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface WorkspaceListRow {
+  id: string;
+  primary: string;
+  secondary: string;
+  reference: string;
+  activity: string;
+  status: string;
+  amount: number;
+}
+
+export interface WorkspacePageData {
+  total: number;
+  rows: WorkspaceListRow[];
+}
+
+export interface DashboardActivityDto {
+  id: string;
+  reference: string;
+  party: string;
+  kind: "Sale" | "Purchase" | "Payment";
+  date: string;
+  status: string;
+  amount: number;
+}
+
+export interface DashboardSummaryDto {
+  monthlySales: number;
+  salesChangePercent: number;
+  outstandingReceivables: number;
+  overdueInvoices: number;
+  vendorPayables: number;
+  lowStockCount: number;
+  weeklySales: number[];
+  recentActivity: DashboardActivityDto[];
+}
+
+export interface LedgerEntryDto {
+  id: string;
+  date: string;
+  description: string;
+  reference: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export interface ReportRowDto {
+  id: string;
+  label: string;
+  detail: string;
+  date: string;
+  status: string;
+  amount: number;
+}
