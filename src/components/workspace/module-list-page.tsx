@@ -1,0 +1,200 @@
+import { ArrowUpRight, CirclePlus, Database, ListChecks } from "lucide-react";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { apiConfig } from "@/services/api/apiConfig";
+import type { WorkspacePageData } from "@/types/common.types";
+import { formatAmount } from "@/utils/format";
+
+export type WorkspaceModuleKey =
+  | "customers"
+  | "vendors"
+  | "products"
+  | "sales"
+  | "purchases"
+  | "payments"
+  | "reports";
+
+const moduleCopy: Record<WorkspaceModuleKey, { title: string; description: string; amountLabel: string }> = {
+  customers: {
+    title: "Customers",
+    description: "Keep customer details and outstanding balances in one place.",
+    amountLabel: "Balance due",
+  },
+  vendors: {
+    title: "Vendors",
+    description: "Track your suppliers, recent purchases, and amounts to pay.",
+    amountLabel: "Balance due",
+  },
+  products: {
+    title: "Products",
+    description: "Keep an eye on your catalog, stock levels, and selling prices.",
+    amountLabel: "Unit price",
+  },
+  sales: {
+    title: "Sales",
+    description: "Review customer invoices and follow the status of each sale.",
+    amountLabel: "Total",
+  },
+  purchases: {
+    title: "Purchases",
+    description: "Track supplier orders and the stock expected into your business.",
+    amountLabel: "Total",
+  },
+  payments: {
+    title: "Payments",
+    description: "Review money received from customers and paid to vendors.",
+    amountLabel: "Amount",
+  },
+  reports: {
+    title: "Reports",
+    description: "A practical overview of sales, purchases, and outstanding balances.",
+    amountLabel: "Amount",
+  },
+};
+
+function statusTone(status: string): string {
+  if (["Paid", "Completed", "Received", "Active", "In stock"].includes(status)) {
+    return "bg-success/10 text-success";
+  }
+  if (["Overdue", "Failed", "Out of stock"].includes(status)) {
+    return "bg-destructive/10 text-destructive";
+  }
+  if (["Low stock"].includes(status)) return "bg-warning/10 text-warning";
+  return "bg-muted text-muted-foreground";
+}
+
+export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; data: WorkspacePageData }) {
+  const copy = moduleCopy[module];
+
+  return (
+    <AppShell>
+      <div className="space-y-7">
+        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-primary">Business records</p>
+            <h1 className="mt-2 text-[29px] font-semibold tracking-[-0.045em] sm:text-[34px]">{copy.title}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.description}</p>
+          </div>
+          <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-sm">
+            <span className={`h-2 w-2 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`} />
+            {apiConfig.baseUrl ? "Connected API" : "Preview data"}
+          </span>
+        </section>
+
+        {!apiConfig.baseUrl && (
+          <div className="flex items-start gap-3 rounded-2xl border border-warning/20 bg-warning/10 px-4 py-3.5">
+            <Database aria-hidden="true" className="mt-0.5 shrink-0 text-warning" size={17} />
+            <div>
+              <p className="text-xs font-semibold">Illustrative records</p>
+              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                These sample records help preview the screens. Connect your API to work with live business data.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <section aria-label={`${copy.title} overview`} className="grid gap-3 sm:grid-cols-3">
+          <MetricCard icon={ListChecks} label="Records" value={String(data.total)} detail="In this preview" />
+          <MetricCard icon={Database} label="Data source" value={apiConfig.baseUrl ? "API" : "Sample"} detail={apiConfig.baseUrl ? "Configured endpoint" : "Not connected"} />
+          <MetricCard icon={CirclePlus} label="Currency" value="PKR" detail="Pakistani rupee" />
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
+          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-4 sm:px-6">
+            <div>
+              <h2 className="text-[13px] font-semibold">{copy.title} list</h2>
+              <p className="mt-1 text-[11px] text-muted-foreground">{data.total} records</p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <ArrowUpRight aria-hidden="true" size={13} /> Amounts shown in PKR
+            </span>
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[760px] text-left">
+              <thead className="bg-muted/45">
+                <tr className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                  <th className="px-6 py-3 font-semibold">Record</th>
+                  <th className="px-4 py-3 font-semibold">Reference</th>
+                  <th className="px-4 py-3 font-semibold">Latest activity</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-6 py-3 text-right font-semibold">{copy.amountLabel} · PKR</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {data.rows.map((row) => (
+                  <tr className="transition hover:bg-muted/35" key={row.id}>
+                    <td className="px-6 py-4">
+                      <p className="text-[12px] font-semibold">{row.primary}</p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">{row.secondary}</p>
+                    </td>
+                    <td className="px-4 py-4 text-[11px] text-muted-foreground">{row.reference}</td>
+                    <td className="px-4 py-4 text-[11px] text-muted-foreground">{row.activity}</td>
+                    <td className="px-4 py-4">
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}>{row.status}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right text-[12px] font-semibold tabular-nums">{formatAmount(row.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="divide-y divide-border/60 md:hidden">
+            {data.rows.map((row) => (
+              <article className="space-y-3 px-5 py-4" key={row.id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-semibold">{row.primary}</p>
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">{row.secondary}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}>{row.status}</span>
+                </div>
+                <div className="flex items-end justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground">{row.reference} · {row.activity}</p>
+                    <p className="mt-1 text-[10px] text-muted-foreground">{copy.amountLabel}</p>
+                  </div>
+                  <p className="text-[12px] font-semibold tabular-nums">{formatAmount(row.amount)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {data.rows.length === 0 && (
+            <div className="px-6 py-14 text-center">
+              <p className="text-sm font-semibold">Nothing to show yet</p>
+              <p className="mt-1 text-xs text-muted-foreground">New records will appear here when the API is connected.</p>
+            </div>
+          )}
+        </section>
+        <p className="text-center text-[10px] text-muted-foreground">{copy.title} values are for preview only until your API is connected.</p>
+      </div>
+    </AppShell>
+  );
+}
+
+function MetricCard({
+  icon: Icon,
+  label,
+  value,
+  detail,
+}: {
+  icon: typeof ListChecks;
+  label: string;
+  value: string;
+  detail: string;
+}) {
+  return (
+    <article className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[10px] text-muted-foreground">{label}</p>
+        <p className="mt-0.5 truncate text-[14px] font-semibold">{value}</p>
+        <p className="mt-0.5 text-[9px] text-muted-foreground">{detail}</p>
+      </div>
+    </article>
+  );
+}

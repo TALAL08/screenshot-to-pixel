@@ -1,9 +1,9 @@
 import {
   Activity,
-  ArrowDownToLine,
   ArrowLeftRight,
   BarChart3,
   ChevronDown,
+  CircleUserRound,
   CreditCard,
   LayoutDashboard,
   Menu,
@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="flex h-[84px] items-center justify-between border-b border-sidebar-border px-6">
           <div>
-            <p className="text-[21px] font-semibold tracking-[-0.04em] text-white">Ledgerly</p>
+            <p className="text-[21px] font-semibold tracking-[-0.04em] text-sidebar-foreground">Ledgerly</p>
             <p className="mt-0.5 text-[11px] tracking-wide text-sidebar-foreground/55">SMALL BUSINESS</p>
           </div>
           <button
@@ -89,8 +89,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${
                         active
-                          ? "bg-sidebar-accent text-white shadow-sm"
-                          : "text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-white"
+                          ? "bg-sidebar-accent text-sidebar-foreground shadow-sm"
+                          : "text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
                       }`}
                       key={item.to}
                       onClick={() => setMobileMenuOpen(false)}
@@ -109,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="border-t border-sidebar-border p-3">
           <Link
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${pathname === "/settings" ? "bg-sidebar-accent text-white" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-white"}`}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors ${pathname === "/settings" ? "bg-sidebar-accent text-sidebar-foreground" : "text-sidebar-foreground/65 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"}`}
             onClick={() => setMobileMenuOpen(false)}
             to="/settings"
           >
@@ -117,9 +117,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             Settings
             <ChevronDown className="ml-auto rotate-[-90deg] text-sidebar-foreground/35" size={14} />
           </Link>
-          <div className="mt-3 rounded-xl border border-sidebar-border bg-white/[0.035] p-3">
+          <div className="mt-3 rounded-xl border border-sidebar-border bg-sidebar-accent/30 p-3">
             <div className="flex items-center gap-2 text-[11px] font-medium text-sidebar-foreground/80">
-              <span className={`h-1.5 w-1.5 rounded-full ${apiConfig.baseUrl ? "bg-emerald-400" : "bg-amber-300"}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`} />
               {apiConfig.baseUrl ? "API connected" : "Sample workspace"}
             </div>
             <p className="mt-1.5 text-[10px] leading-4 text-sidebar-foreground/45">
@@ -147,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2.5">
             {!apiConfig.baseUrl && (
-              <span className="hidden rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800 sm:inline-flex">
+                <span className="hidden rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] font-medium text-warning sm:inline-flex">
                 Preview data
               </span>
             )}
@@ -155,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[12px] font-medium text-foreground shadow-sm transition hover:bg-muted"
               to="/settings"
             >
-              <ArrowDownToLine className="text-muted-foreground" size={15} />
+              <CircleUserRound className="text-muted-foreground" size={15} />
               <span className="hidden sm:inline">Owner workspace</span>
               <span className="sm:hidden">Owner</span>
             </Link>
