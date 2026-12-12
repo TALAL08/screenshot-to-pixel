@@ -1,3 +1,6 @@
 # Open tasks
 
-- [ ] Connect Ledgerly to the owner's ASP.NET Core API once its base URL, authentication flow, and final endpoint/DTO contracts are available; until then, it shows illustrative preview records.
+- [ ] Create the standalone ASP.NET Core/PostgreSQL backend matching Ledgerly’s contracts.
+- [ ] Verify backend calculations, authentication, and PostgreSQL API operations.
+- [ ] Package backend source and document local setup and deployment.
+- [ ] Connect the preview after a deployed HTTPS API and frontend sign-in integration are available.

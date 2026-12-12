@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Ledgerly.Api/Ledgerly.Api.csproj" />
+  <Project Path="Ledgerly.Tests/Ledgerly.Tests.csproj" />
+</Solution>

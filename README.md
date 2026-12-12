@@ -16,6 +16,13 @@ can be overridden with `VITE_CURRENCY`.
 REST paths are centralized in `src/services/api/endpoints.ts`; module services and DTOs are kept
 separate so endpoint changes and response-to-screen mappings do not need to be repeated in pages.
 
+## ASP.NET Core backend
+
+The standalone PostgreSQL API lives in `backend`. See `backend/README.md` for
+Docker and local .NET setup, owner provisioning, migrations, and verification.
+It is not deployed or connected to this preview yet; protected frontend loaders
+still need sign-in/session integration and a reachable HTTPS API.
+
 ## Build with Lovable
 
 Open your project in the [Lovable editor](https://lovable.dev) and keep building.

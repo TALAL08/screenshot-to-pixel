@@ -33,3 +33,10 @@ use the editor.
 - Keep route and UI code independent of providers: route all backend access through module services and one shared API client, with DTOs and mappings outside presentation code.
 - Read the API base URL from environment configuration and keep bearer-token retrieval and HTTP error handling centralized so replacing the API does not require rewriting screens.
 - Resolve browser tokens through a client-side provider and pass SSR credentials per request; never store user tokens in a shared server module.
+
+## Standalone .NET backend
+- Keep the ASP.NET Core/PostgreSQL solution under `backend`, independently deployable from the TanStack frontend, so API providers remain replaceable.
+- Keep transaction and accounting rules in backend services, DTO validation in contracts, and EF mappings in Data, so controllers only orchestrate requests.
+- Protect all business endpoints with JWT; provision the single owner explicitly and store only hashes for passwords and rotating refresh tokens.
+- Apply EF migrations explicitly before startup; configure database credentials, signing keys, and owner provisioning through external secrets, never checked-in values.
+- Verify the backend using .NET tests and the PostgreSQL smoke script; keep build outputs and test databases outside the repository.
