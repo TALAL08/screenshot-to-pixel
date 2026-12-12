@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { apiConfig } from "@/services/api/apiConfig";
+import { endpoints } from "@/services/api/endpoints";
 import { demoPayments } from "@/services/demo/demoData";
 import { paginateDemo } from "@/services/demo/list";
 import type { ListParams, PaginatedResponse, WorkspacePageData } from "@/types/common.types";
@@ -8,7 +9,7 @@ import { formatShortDate } from "@/utils/format";
 
 export const paymentService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<PaymentDto>> {
-    if (apiConfig.baseUrl) return apiClient.get("/payments", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.payments.list, { params });
     return Promise.resolve(paginateDemo(demoPayments, params));
   },
 
@@ -29,6 +30,6 @@ export const paymentService = {
   },
 
   create(data: PaymentCreateRequest): Promise<PaymentDto> {
-    return apiClient.post("/payments", data);
+    return apiClient.post(endpoints.payments.list, data);
   },
 };

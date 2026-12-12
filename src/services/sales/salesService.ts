@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { apiConfig } from "@/services/api/apiConfig";
+import { endpoints } from "@/services/api/endpoints";
 import { demoSales } from "@/services/demo/demoData";
 import { paginateDemo } from "@/services/demo/list";
 import type { ListParams, PaginatedResponse, WorkspacePageData } from "@/types/common.types";
@@ -8,12 +9,12 @@ import { formatShortDate } from "@/utils/format";
 
 export const salesService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<SalesInvoiceDto>> {
-    if (apiConfig.baseUrl) return apiClient.get("/sales", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.sales.list, { params });
     return Promise.resolve(paginateDemo(demoSales, params));
   },
 
   getById(id: string): Promise<SalesInvoiceDto | undefined> {
-    if (apiConfig.baseUrl) return apiClient.get(`/sales/${id}`);
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.sales.byId(id));
     return Promise.resolve(demoSales.find((sale) => sale.id === id));
   },
 
@@ -34,6 +35,6 @@ export const salesService = {
   },
 
   create(data: SalesCreateRequest): Promise<SalesInvoiceDto> {
-    return apiClient.post("/sales", data);
+    return apiClient.post(endpoints.sales.list, data);
   },
 };

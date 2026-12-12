@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { apiConfig } from "@/services/api/apiConfig";
+import { endpoints } from "@/services/api/endpoints";
 import {
   demoOutstandingReport,
   demoPurchaseReport,
@@ -23,17 +24,17 @@ function toRows(rows: ReportRowDto[]): WorkspaceListRow[] {
 
 export const reportService = {
   getSales(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get("/reports/sales", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.sales, { params });
     return Promise.resolve(demoSalesReport);
   },
 
   getPurchases(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get("/reports/purchases", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.purchases, { params });
     return Promise.resolve(demoPurchaseReport);
   },
 
   getOutstanding(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get("/reports/outstanding", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.outstanding, { params });
     return Promise.resolve(demoOutstandingReport);
   },
 

@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { apiConfig } from "@/services/api/apiConfig";
+import { endpoints } from "@/services/api/endpoints";
 import { demoCustomers } from "@/services/demo/demoData";
 import { paginateDemo } from "@/services/demo/list";
 import type {
@@ -14,13 +15,13 @@ import { formatShortDate } from "@/utils/format";
 export const customerService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<CustomerDto>> {
     if (apiConfig.baseUrl) {
-      return apiClient.get("/customers", { params });
+      return apiClient.get(endpoints.customers.list, { params });
     }
     return Promise.resolve(paginateDemo(demoCustomers, params));
   },
 
   getById(id: string): Promise<CustomerDto | undefined> {
-    if (apiConfig.baseUrl) return apiClient.get(`/customers/${id}`);
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.customers.byId(id));
     return Promise.resolve(demoCustomers.find((customer) => customer.id === id));
   },
 
@@ -41,18 +42,18 @@ export const customerService = {
   },
 
   getLedger(id: string, params: ListParams = {}): Promise<PaginatedResponse<LedgerEntryDto>> {
-    return apiClient.get(`/customers/${id}/ledger`, { params });
+    return apiClient.get(endpoints.customers.ledger(id), { params });
   },
 
   create(data: CustomerCreateRequest): Promise<CustomerDto> {
-    return apiClient.post("/customers", data);
+    return apiClient.post(endpoints.customers.list, data);
   },
 
   update(id: string, data: CustomerCreateRequest): Promise<CustomerDto> {
-    return apiClient.put(`/customers/${id}`, data);
+    return apiClient.put(endpoints.customers.byId(id), data);
   },
 
   delete(id: string): Promise<void> {
-    return apiClient.delete(`/customers/${id}`);
+    return apiClient.delete(endpoints.customers.byId(id));
   },
 };

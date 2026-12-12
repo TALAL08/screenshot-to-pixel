@@ -10,6 +10,7 @@ import { reportService } from "@/services/reports/reportService";
 import { settingsService } from "@/services/settings/settingsService";
 import { salesService } from "@/services/sales/salesService";
 import { vendorService } from "@/services/vendor/vendorService";
+import { userService } from "@/services/user/userService";
 
 const staleTime = 30_000;
 
@@ -86,6 +87,6 @@ export const auditPageQueryOptions = () =>
 export const userProfileQueryOptions = () =>
   queryOptions({
     queryKey: ["users", "current"],
-    queryFn: () => import("@/services/user/userService").then(({ userService }) => userService.getCurrent()),
+    queryFn: () => userService.getCurrent(),
     staleTime,
   });

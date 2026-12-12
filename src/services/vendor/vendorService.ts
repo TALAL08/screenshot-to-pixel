@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { apiConfig } from "@/services/api/apiConfig";
+import { endpoints } from "@/services/api/endpoints";
 import { demoVendors } from "@/services/demo/demoData";
 import { paginateDemo } from "@/services/demo/list";
 import type {
@@ -13,12 +14,12 @@ import { formatShortDate } from "@/utils/format";
 
 export const vendorService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<VendorDto>> {
-    if (apiConfig.baseUrl) return apiClient.get("/vendors", { params });
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.vendors.list, { params });
     return Promise.resolve(paginateDemo(demoVendors, params));
   },
 
   getById(id: string): Promise<VendorDto | undefined> {
-    if (apiConfig.baseUrl) return apiClient.get(`/vendors/${id}`);
+    if (apiConfig.baseUrl) return apiClient.get(endpoints.vendors.byId(id));
     return Promise.resolve(demoVendors.find((vendor) => vendor.id === id));
   },
 
@@ -39,18 +40,18 @@ export const vendorService = {
   },
 
   getLedger(id: string, params: ListParams = {}): Promise<PaginatedResponse<LedgerEntryDto>> {
-    return apiClient.get(`/vendors/${id}/ledger`, { params });
+    return apiClient.get(endpoints.vendors.ledger(id), { params });
   },
 
   create(data: VendorCreateRequest): Promise<VendorDto> {
-    return apiClient.post("/vendors", data);
+    return apiClient.post(endpoints.vendors.list, data);
   },
 
   update(id: string, data: VendorCreateRequest): Promise<VendorDto> {
-    return apiClient.put(`/vendors/${id}`, data);
+    return apiClient.put(endpoints.vendors.byId(id), data);
   },
 
   delete(id: string): Promise<void> {
-    return apiClient.delete(`/vendors/${id}`);
+    return apiClient.delete(endpoints.vendors.byId(id));
   },
 };
