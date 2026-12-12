@@ -44,7 +44,11 @@ export const reportService = {
       this.getPurchases(),
       this.getOutstanding(),
     ]);
-    const rows = [...toRows(outstanding), ...toRows(sales.slice(0, 2)), ...toRows(purchases.slice(0, 2))];
+    const rows = [
+      ...toRows(outstanding),
+      ...toRows(sales.slice(0, 2)),
+      ...toRows(purchases.slice(0, 2)),
+    ];
     return { total: rows.length, rows };
   },
 };

@@ -1,4 +1,5 @@
 import { ArrowUpRight, CirclePlus, Database, ListChecks } from "lucide-react";
+import { getConfiguredCurrency } from "@/services/api/apiConfig";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { apiConfig } from "@/services/api/apiConfig";
@@ -6,15 +7,12 @@ import type { WorkspacePageData } from "@/types/common.types";
 import { formatAmount } from "@/utils/format";
 
 export type WorkspaceModuleKey =
-  | "customers"
-  | "vendors"
-  | "products"
-  | "sales"
-  | "purchases"
-  | "payments"
-  | "reports";
+  "customers" | "vendors" | "products" | "sales" | "purchases" | "payments" | "reports";
 
-const moduleCopy: Record<WorkspaceModuleKey, { title: string; description: string; amountLabel: string }> = {
+const moduleCopy: Record<
+  WorkspaceModuleKey,
+  { title: string; description: string; amountLabel: string }
+> = {
   customers: {
     title: "Customers",
     description: "Keep customer details and outstanding balances in one place.",
@@ -63,7 +61,13 @@ function statusTone(status: string): string {
   return "bg-muted text-muted-foreground";
 }
 
-export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; data: WorkspacePageData }) {
+export function ModuleListPage({
+  module,
+  data,
+}: {
+  module: WorkspaceModuleKey;
+  data: WorkspacePageData;
+}) {
   const copy = moduleCopy[module];
 
   return (
@@ -71,12 +75,20 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
       <div className="space-y-7">
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-primary">Business records</p>
-            <h1 className="mt-2 text-[29px] font-semibold tracking-[-0.045em] sm:text-[34px]">{copy.title}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.description}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-primary">
+              Business records
+            </p>
+            <h1 className="mt-2 text-[29px] font-semibold tracking-[-0.045em] sm:text-[34px]">
+              {copy.title}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {copy.description}
+            </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-sm">
-            <span className={`h-2 w-2 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`} />
+            <span
+              className={`h-2 w-2 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`}
+            />
             {apiConfig.baseUrl ? "Connected API" : "Preview data"}
           </span>
         </section>
@@ -87,16 +99,32 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
             <div>
               <p className="text-xs font-semibold">Illustrative records</p>
               <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                These sample records help preview the screens. Connect your API to work with live business data.
+                These sample records help preview the screens. Connect your API to work with live
+                business data.
               </p>
             </div>
           </div>
         )}
 
         <section aria-label={`${copy.title} overview`} className="grid gap-3 sm:grid-cols-3">
-          <MetricCard icon={ListChecks} label="Records" value={String(data.total)} detail="In this preview" />
-          <MetricCard icon={Database} label="Data source" value={apiConfig.baseUrl ? "API" : "Sample"} detail={apiConfig.baseUrl ? "Configured endpoint" : "Not connected"} />
-          <MetricCard icon={CirclePlus} label="Currency" value="PKR" detail="Pakistani rupee" />
+          <MetricCard
+            icon={ListChecks}
+            label="Records"
+            value={String(data.total)}
+            detail="In this preview"
+          />
+          <MetricCard
+            icon={Database}
+            label="Data source"
+            value={apiConfig.baseUrl ? "API" : "Sample"}
+            detail={apiConfig.baseUrl ? "Configured endpoint" : "Not connected"}
+          />
+          <MetricCard
+            icon={CirclePlus}
+            label="Currency"
+            value={getConfiguredCurrency()}
+            detail="Business currency"
+          />
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
@@ -106,7 +134,8 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
               <p className="mt-1 text-[11px] text-muted-foreground">{data.total} records</p>
             </div>
             <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
-              <ArrowUpRight aria-hidden="true" size={13} /> Amounts shown in PKR
+              <ArrowUpRight aria-hidden="true" size={13} /> Amounts shown in{" "}
+              {getConfiguredCurrency()}
             </span>
           </div>
 
@@ -118,7 +147,9 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
                   <th className="px-4 py-3 font-semibold">Reference</th>
                   <th className="px-4 py-3 font-semibold">Latest activity</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-6 py-3 text-right font-semibold">{copy.amountLabel} · PKR</th>
+                  <th className="px-6 py-3 text-right font-semibold">
+                    {copy.amountLabel} · {getConfiguredCurrency()}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -131,9 +162,15 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
                     <td className="px-4 py-4 text-[11px] text-muted-foreground">{row.reference}</td>
                     <td className="px-4 py-4 text-[11px] text-muted-foreground">{row.activity}</td>
                     <td className="px-4 py-4">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}>{row.status}</span>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}
+                      >
+                        {row.status}
+                      </span>
                     </td>
-                    <td className="px-6 py-4 text-right text-[12px] font-semibold tabular-nums">{formatAmount(row.amount)}</td>
+                    <td className="px-6 py-4 text-right text-[12px] font-semibold tabular-nums">
+                      {formatAmount(row.amount)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -146,16 +183,26 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-[12px] font-semibold">{row.primary}</p>
-                    <p className="mt-1 truncate text-[10px] text-muted-foreground">{row.secondary}</p>
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">
+                      {row.secondary}
+                    </p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}>{row.status}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone(row.status)}`}
+                  >
+                    {row.status}
+                  </span>
                 </div>
                 <div className="flex items-end justify-between gap-2">
                   <div>
-                    <p className="text-[10px] text-muted-foreground">{row.reference} · {row.activity}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {row.reference} · {row.activity}
+                    </p>
                     <p className="mt-1 text-[10px] text-muted-foreground">{copy.amountLabel}</p>
                   </div>
-                  <p className="text-[12px] font-semibold tabular-nums">{formatAmount(row.amount)}</p>
+                  <p className="text-[12px] font-semibold tabular-nums">
+                    {formatAmount(row.amount)}
+                  </p>
                 </div>
               </article>
             ))}
@@ -164,11 +211,15 @@ export function ModuleListPage({ module, data }: { module: WorkspaceModuleKey; d
           {data.rows.length === 0 && (
             <div className="px-6 py-14 text-center">
               <p className="text-sm font-semibold">Nothing to show yet</p>
-              <p className="mt-1 text-xs text-muted-foreground">New records will appear here when the API is connected.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                New records will appear here when the API is connected.
+              </p>
             </div>
           )}
         </section>
-        <p className="text-center text-[10px] text-muted-foreground">{copy.title} values are for preview only until your API is connected.</p>
+        <p className="text-center text-[10px] text-muted-foreground">
+          {copy.title} values are for preview only until your API is connected.
+        </p>
       </div>
     </AppShell>
   );

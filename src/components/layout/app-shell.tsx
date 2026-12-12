@@ -60,8 +60,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="flex h-[84px] items-center justify-between border-b border-sidebar-border px-6">
           <div>
-            <p className="text-[21px] font-semibold tracking-[-0.04em] text-sidebar-foreground">Ledgerly</p>
-            <p className="mt-0.5 text-[11px] tracking-wide text-sidebar-foreground/55">SMALL BUSINESS</p>
+            <p className="text-[21px] font-semibold tracking-[-0.04em] text-sidebar-foreground">
+              Ledgerly
+            </p>
+            <p className="mt-0.5 text-[11px] tracking-wide text-sidebar-foreground/55">
+              SMALL BUSINESS
+            </p>
           </div>
           <button
             aria-label="Close navigation"
@@ -96,9 +100,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                       onClick={() => setMobileMenuOpen(false)}
                       to={item.to}
                     >
-                      <Icon aria-hidden="true" className={active ? "text-sidebar-primary" : "text-sidebar-foreground/45 group-hover:text-sidebar-primary"} size={17} strokeWidth={1.8} />
+                      <Icon
+                        aria-hidden="true"
+                        className={
+                          active
+                            ? "text-sidebar-primary"
+                            : "text-sidebar-foreground/45 group-hover:text-sidebar-primary"
+                        }
+                        size={17}
+                        strokeWidth={1.8}
+                      />
                       <span>{item.label}</span>
-                      {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />}
+                      {active && (
+                        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
+                      )}
                     </Link>
                   );
                 })}
@@ -113,13 +128,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileMenuOpen(false)}
             to="/settings"
           >
-            <Settings2 aria-hidden="true" className="text-sidebar-foreground/45" size={17} strokeWidth={1.8} />
+            <Settings2
+              aria-hidden="true"
+              className="text-sidebar-foreground/45"
+              size={17}
+              strokeWidth={1.8}
+            />
             Settings
             <ChevronDown className="ml-auto rotate-[-90deg] text-sidebar-foreground/35" size={14} />
           </Link>
           <div className="mt-3 rounded-xl border border-sidebar-border bg-sidebar-accent/30 p-3">
             <div className="flex items-center gap-2 text-[11px] font-medium text-sidebar-foreground/80">
-              <span className={`h-1.5 w-1.5 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`} />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`}
+              />
               {apiConfig.baseUrl ? "API connected" : "Sample workspace"}
             </div>
             <p className="mt-1.5 text-[10px] leading-4 text-sidebar-foreground/45">
@@ -142,12 +164,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold">{pageTitle}</p>
-              <p className="hidden text-[11px] text-muted-foreground sm:block">Ledgerly workspace</p>
+              <p className="hidden text-[11px] text-muted-foreground sm:block">
+                Ledgerly workspace
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
             {!apiConfig.baseUrl && (
-                <span className="hidden rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] font-medium text-warning sm:inline-flex">
+              <span className="hidden rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] font-medium text-warning sm:inline-flex">
                 Preview data
               </span>
             )}

@@ -42,7 +42,14 @@ export interface DashboardSummaryDto {
   vendorPayables: number;
   lowStockCount: number;
   weeklySales: number[];
+  weeklySalesAmount: number[];
   recentActivity: DashboardActivityDto[];
+}
+
+export interface BusinessSettingsDto {
+  businessName: string;
+  currency: string;
+  timezone: string;
 }
 
 export interface LedgerEntryDto {

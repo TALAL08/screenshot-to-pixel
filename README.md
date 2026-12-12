@@ -2,6 +2,20 @@
 
 This project was built with [Lovable](https://lovable.dev).
 
+## Ledgerly frontend
+
+Ledgerly is an owner-operated small-business workspace. Its dashboard and business sections
+currently use clearly labelled, illustrative preview records; no business data is stored yet.
+
+All API communication lives in `src/services`. Page code uses typed models and service methods,
+while one shared Fetch client handles the base URL, query parameters, bearer tokens, and HTTP
+errors. To point the frontend at an ASP.NET Core API, set `VITE_API_BASE_URL` to its `/api` base
+URL (for example, `http://localhost:5000/api`). The selected display currency defaults to PKR and
+can be overridden with `VITE_CURRENCY`.
+
+REST paths are centralized in `src/services/api/endpoints.ts`; module services and DTOs are kept
+separate so endpoint changes and response-to-screen mappings do not need to be repeated in pages.
+
 ## Build with Lovable
 
 Open your project in the [Lovable editor](https://lovable.dev) and keep building.

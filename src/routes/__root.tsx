@@ -82,10 +82,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ledgerly" },
-      { name: "description", content: "A calmer workspace for small-business sales, purchases, and records." },
+      {
+        name: "description",
+        content: "A calmer workspace for small-business sales, purchases, and records.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Ledgerly" },
-      { property: "og:description", content: "A calmer workspace for small-business sales, purchases, and records." },
+      {
+        property: "og:description",
+        content: "A calmer workspace for small-business sales, purchases, and records.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

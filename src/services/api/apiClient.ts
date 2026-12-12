@@ -1,13 +1,7 @@
 import { apiConfig } from "./apiConfig";
 
 export type ApiErrorKind =
-  | "configuration"
-  | "network"
-  | "response"
-  | "unauthorized"
-  | "forbidden"
-  | "validation"
-  | "http";
+  "configuration" | "network" | "response" | "unauthorized" | "forbidden" | "validation" | "http";
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
@@ -19,10 +13,7 @@ export class ApiError extends Error {
     kind: ApiErrorKind,
     options?: { status?: number; details?: unknown; cause?: unknown },
   ) {
-    super(
-      message,
-      options?.cause === undefined ? undefined : { cause: options.cause },
-    );
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
     this.name = "ApiError";
     this.kind = kind;
     if (options?.status !== undefined) this.status = options.status;
@@ -32,17 +23,10 @@ export class ApiError extends Error {
 
 export type ApiQueryValue = string | number | boolean;
 export type ApiQueryParams = Readonly<
-  Record<
-    string,
-    | ApiQueryValue
-    | null
-    | undefined
-    | readonly (ApiQueryValue | null | undefined)[]
-  >
+  Record<string, ApiQueryValue | null | undefined | readonly (ApiQueryValue | null | undefined)[]>
 >;
 
-export interface ApiRequestOptions
-  extends Omit<RequestInit, "body" | "method"> {
+export interface ApiRequestOptions extends Omit<RequestInit, "body" | "method"> {
   params?: ApiQueryParams;
   body?: unknown;
   accessToken?: string;
@@ -53,11 +37,17 @@ export interface ApiClientConfig {
   getAccessToken?: () => string | null | Promise<string | null>;
 }
 
-function createRequestUrl(
-  baseUrl: string,
-  path: string,
-  params?: ApiQueryParams,
-): URL {
+let tokenProvider: (() => string | null | Promise<string | null>) | undefined;
+
+export function setAccessTokenProvider(
+  provider: (() => string | null | Promise<string | null>) | undefined,
+): void {
+  // User-specific providers belong to this visitor's browser, never shared SSR module state.
+  if (typeof window === "undefined") return;
+  tokenProvider = provider;
+}
+
+function createRequestUrl(baseUrl: string, path: string, params?: ApiQueryParams): URL {
   const url = new URL(`${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`);
 
   for (const [key, value] of Object.entries(params ?? {})) {
@@ -118,14 +108,11 @@ export function createApiClient(config: ApiClientConfig = {}) {
   ): Promise<T> => {
     const baseUrl = config.baseUrl?.trim() || apiConfig.baseUrl;
     if (!baseUrl) {
-      throw new ApiError(
-        "Set VITE_API_BASE_URL before making API requests.",
-        "configuration",
-      );
+      throw new ApiError("Set VITE_API_BASE_URL before making API requests.", "configuration");
     }
 
     const { params, body, accessToken, ...init } = options;
-    const token = accessToken ?? (await config.getAccessToken?.());
+    const token = accessToken ?? (await (config.getAccessToken ?? tokenProvider)?.());
     const headers = new Headers(init.headers);
     if (!headers.has("Accept")) headers.set("Accept", "application/json");
     if (body !== undefined && !headers.has("Content-Type")) {
@@ -144,17 +131,25 @@ export function createApiClient(config: ApiClientConfig = {}) {
     try {
       response = await fetch(createRequestUrl(baseUrl, path, params), requestInit);
     } catch (cause) {
-      throw new ApiError("Unable to reach the API. Check your connection and try again.", "network", {
-        cause,
-      });
+      throw new ApiError(
+        "Unable to reach the API. Check your connection and try again.",
+        "network",
+        {
+          cause,
+        },
+      );
     }
 
     const payload = await readResponseBody(response);
     if (!response.ok) {
-      throw new ApiError(responseErrorMessage(payload, response.status), responseErrorKind(response.status), {
-        status: response.status,
-        details: payload,
-      });
+      throw new ApiError(
+        responseErrorMessage(payload, response.status),
+        responseErrorKind(response.status),
+        {
+          status: response.status,
+          details: payload,
+        },
+      );
     }
 
     return payload as T;
@@ -162,8 +157,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
 
   return {
     request,
-    get: <T>(path: string, options?: ApiRequestOptions) =>
-      request<T>("GET", path, options),
+    get: <T>(path: string, options?: ApiRequestOptions) => request<T>("GET", path, options),
     post: <T>(path: string, body?: unknown, options?: ApiRequestOptions) =>
       request<T>("POST", path, {
         ...options,
@@ -174,8 +168,7 @@ export function createApiClient(config: ApiClientConfig = {}) {
         ...options,
         ...(body === undefined ? {} : { body }),
       }),
-    delete: <T>(path: string, options?: ApiRequestOptions) =>
-      request<T>("DELETE", path, options),
+    delete: <T>(path: string, options?: ApiRequestOptions) => request<T>("DELETE", path, options),
   };
 }
 

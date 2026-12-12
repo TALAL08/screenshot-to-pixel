@@ -1,5 +1,8 @@
+import { getConfiguredCurrency } from "@/services/api/apiConfig";
+
 export function formatAmount(amount: number): string {
-  return `PKR ${new Intl.NumberFormat("en-PK", {
+  const currency = getConfiguredCurrency();
+  return `${currency} ${new Intl.NumberFormat("en-PK", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amount)}`;

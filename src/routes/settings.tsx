@@ -54,7 +54,9 @@ function SettingsRoute() {
       title: "API connection",
       description: "Central endpoint for all business records.",
       value: apiConfig.baseUrl ? "Connected" : "Not connected",
-      subValue: apiConfig.baseUrl ? apiConfig.baseUrl : "Set VITE_API_BASE_URL when your ASP.NET Core API is ready",
+      subValue: apiConfig.baseUrl
+        ? apiConfig.baseUrl
+        : "Set VITE_API_BASE_URL when your ASP.NET Core API is ready",
     },
   ];
 
@@ -62,22 +64,35 @@ function SettingsRoute() {
     <AppShell>
       <div className="space-y-7">
         <section>
-          <p className="text-xs font-semibold uppercase tracking-[0.17em] text-primary">Workspace</p>
-          <h1 className="mt-2 text-[29px] font-semibold tracking-[-0.045em] sm:text-[34px]">Settings</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Your owner workspace details and connection status.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.17em] text-primary">
+            Workspace
+          </p>
+          <h1 className="mt-2 text-[29px] font-semibold tracking-[-0.045em] sm:text-[34px]">
+            Settings
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+            Your owner workspace details and connection status.
+          </p>
         </section>
         <section className="grid gap-3 lg:grid-cols-2">
           {sections.map((section) => {
             const Icon = section.icon;
             return (
-              <article className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm" key={section.title}>
+              <article
+                className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm"
+                key={section.title}
+              >
                 <div className="flex items-start gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon aria-hidden="true" size={18} strokeWidth={1.8} /></span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-[13px] font-semibold">{section.title}</h2>
                     <p className="mt-1 text-[11px] text-muted-foreground">{section.description}</p>
                     <p className="mt-4 truncate text-sm font-medium">{section.value}</p>
-                    <p className="mt-1 break-words text-[10px] leading-5 text-muted-foreground">{section.subValue}</p>
+                    <p className="mt-1 break-words text-[10px] leading-5 text-muted-foreground">
+                      {section.subValue}
+                    </p>
                   </div>
                 </div>
               </article>

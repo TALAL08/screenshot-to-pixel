@@ -1,5 +1,1 @@
-export interface BusinessSettingsDto {
-  businessName: string;
-  currency: string;
-  timezone: string;
-}
+export type { BusinessSettingsDto } from "@/types/common.types";

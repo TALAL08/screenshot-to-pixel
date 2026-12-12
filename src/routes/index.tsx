@@ -6,5 +6,8 @@ export const Route = createFileRoute("/")({
   beforeLoad: () => {
     throw redirect({ to: "/dashboard" });
   },
-  head: createPageHead("Small business, in better balance", "Manage sales, purchases, customers, and stock with Ledgerly."),
+  head: createPageHead(
+    "Small business, in better balance",
+    "Manage sales, purchases, customers, and stock with Ledgerly.",
+  ),
 });

@@ -13,7 +13,10 @@ export const Route = createFileRoute("/dashboard")({
   pendingComponent: () => <div className="min-h-screen bg-background" />,
   errorComponent: RouteErrorState,
   notFoundComponent: RouteNotFoundState,
-  head: createPageHead("Overview", "See Ledgerly sales, receivables, payables, and stock at a glance."),
+  head: createPageHead(
+    "Overview",
+    "See Ledgerly sales, receivables, payables, and stock at a glance.",
+  ),
   component: DashboardRoute,
 });
 
