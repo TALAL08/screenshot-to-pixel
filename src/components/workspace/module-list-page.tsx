@@ -1,4 +1,4 @@
-import { ArrowUpRight, CirclePlus, ListChecks } from "lucide-react";
+import { ArrowUpRight, CirclePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { getConfiguredCurrency } from "@/services/api/apiConfig";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -60,12 +60,21 @@ function statusTone(status: string): string {
   return "bg-muted text-muted-foreground";
 }
 
+export interface ModuleListCrud {
+  onAdd: () => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string, label: string) => void;
+  addLabel: string;
+}
+
 export function ModuleListPage({
   module,
   data,
+  crud,
 }: {
   module: WorkspaceModuleKey;
   data: WorkspacePageData;
+  crud?: ModuleListCrud;
 }) {
   const copy = moduleCopy[module];
 
@@ -84,10 +93,22 @@ export function ModuleListPage({
               {copy.description}
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-success" />
-            Connected API
-          </span>
+          <div className="flex items-center gap-3">
+            {crud && (
+              <button
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
+                onClick={crud.onAdd}
+                type="button"
+              >
+                <CirclePlus aria-hidden="true" size={16} />
+                {crud.addLabel}
+              </button>
+            )}
+            <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-success" />
+              Connected API
+            </span>
+          </div>
         </section>
 
         <section aria-label={`${copy.title} overview`} className="grid gap-3 sm:grid-cols-3">
@@ -128,6 +149,9 @@ export function ModuleListPage({
                   <th className="px-6 py-3 text-right font-semibold">
                     {copy.amountLabel} · {getConfiguredCurrency()}
                   </th>
+                  {crud && (crud.onEdit || crud.onDelete) && (
+                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -149,6 +173,28 @@ export function ModuleListPage({
                     <td className="px-6 py-4 text-right text-[12px] font-semibold tabular-nums">
                       {formatAmount(row.amount)}
                     </td>
+                    {crud?.onEdit && crud?.onDelete && (
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            aria-label={`Edit ${row.primary}`}
+                            className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            onClick={() => crud.onEdit?.(row.id)}
+                            type="button"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            aria-label={`Delete ${row.primary}`}
+                            className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => crud.onDelete?.(row.id, row.primary)}
+                            type="button"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -178,9 +224,31 @@ export function ModuleListPage({
                     </p>
                     <p className="mt-1 text-[10px] text-muted-foreground">{copy.amountLabel}</p>
                   </div>
-                  <p className="text-[12px] font-semibold tabular-nums">
-                    {formatAmount(row.amount)}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-[12px] font-semibold tabular-nums">
+                      {formatAmount(row.amount)}
+                    </p>
+                    {crud?.onEdit && crud?.onDelete && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          aria-label={`Edit ${row.primary}`}
+                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                          onClick={() => crud.onEdit?.(row.id)}
+                          type="button"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          aria-label={`Delete ${row.primary}`}
+                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => crud.onDelete?.(row.id, row.primary)}
+                          type="button"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
