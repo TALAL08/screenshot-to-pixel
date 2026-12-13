@@ -16,7 +16,14 @@ public class WorkspaceController(LedgerlyDbContext db, ReportingService reportin
     [HttpGet("api/settings")]
     public async Task<object> Settings()
     {
-        var s = await db.Settings.SingleAsync(); return new { s.BusinessName, s.Currency, s.Timezone };
+        var settings = await db.Settings.SingleOrDefaultAsync();
+        if (settings == null)
+        {
+            await db.Settings.AddAsync(new Domain.BusinessSettings());
+            await db.SaveChangesAsync();
+            settings = await db.Settings.SingleAsync();
+        }
+        return new { settings.BusinessName, settings.Currency, settings.Timezone };
     }
     [HttpPut("api/settings")]
     public async Task<object> SaveSettings(SettingsRequest r)
