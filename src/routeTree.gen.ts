@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditLogsRouteImport } from './routes/audit-logs'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PurchasesRouteImport } from './routes/purchases'
@@ -39,6 +40,11 @@ const CustomersRoute = CustomersRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentsRoute = PaymentsRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/audit-logs': typeof AuditLogsRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/audit-logs': typeof AuditLogsRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/audit-logs': typeof AuditLogsRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/login': typeof LoginRoute
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/customers'
     | '/dashboard'
+    | '/login'
     | '/payments'
     | '/products'
     | '/purchases'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/customers'
     | '/dashboard'
+    | '/login'
     | '/payments'
     | '/products'
     | '/purchases'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/customers'
     | '/dashboard'
+    | '/login'
     | '/payments'
     | '/products'
     | '/purchases'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AuditLogsRoute: typeof AuditLogsRoute
   CustomersRoute: typeof CustomersRoute
   DashboardRoute: typeof DashboardRoute
+  LoginRoute: typeof LoginRoute
   PaymentsRoute: typeof PaymentsRoute
   ProductsRoute: typeof ProductsRoute
   PurchasesRoute: typeof PurchasesRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuditLogsRoute: AuditLogsRoute,
   CustomersRoute: CustomersRoute,
   DashboardRoute: DashboardRoute,
+  LoginRoute: LoginRoute,
   PaymentsRoute: PaymentsRoute,
   ProductsRoute: ProductsRoute,
   PurchasesRoute: PurchasesRoute,
