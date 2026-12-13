@@ -10,4 +10,8 @@ export const authService = {
   refreshToken(refreshToken: string): Promise<AuthTokenResponse> {
     return apiClient.post(endpoints.auth.refreshToken, { refreshToken });
   },
+
+  logout(refreshToken: string): Promise<void> {
+    return apiClient.post(endpoints.auth.logout, { refreshToken });
+  },
 };

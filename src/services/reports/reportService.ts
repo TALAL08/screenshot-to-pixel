@@ -1,11 +1,5 @@
 import { apiClient } from "@/services/api/apiClient";
-import { apiConfig } from "@/services/api/apiConfig";
 import { endpoints } from "@/services/api/endpoints";
-import {
-  demoOutstandingReport,
-  demoPurchaseReport,
-  demoSalesReport,
-} from "@/services/demo/demoData";
 import type { ListParams, WorkspacePageData, WorkspaceListRow } from "@/types/common.types";
 import type { ReportRowDto } from "@/types/common.types";
 import { formatShortDate } from "@/utils/format";
@@ -24,18 +18,15 @@ function toRows(rows: ReportRowDto[]): WorkspaceListRow[] {
 
 export const reportService = {
   getSales(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.sales, { params });
-    return Promise.resolve(demoSalesReport);
+    return apiClient.get(endpoints.reports.sales, { params });
   },
 
   getPurchases(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.purchases, { params });
-    return Promise.resolve(demoPurchaseReport);
+    return apiClient.get(endpoints.reports.purchases, { params });
   },
 
   getOutstanding(params: ListParams = {}): Promise<ReportRowDto[]> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.reports.outstanding, { params });
-    return Promise.resolve(demoOutstandingReport);
+    return apiClient.get(endpoints.reports.outstanding, { params });
   },
 
   async getOverview(): Promise<WorkspacePageData> {

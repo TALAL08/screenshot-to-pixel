@@ -2,6 +2,7 @@ export const endpoints = {
   auth: {
     login: "/auth/login",
     refreshToken: "/auth/refresh-token",
+    logout: "/auth/logout",
   },
   customers: {
     list: "/customers",

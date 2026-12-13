@@ -4,10 +4,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { createPageHead } from "@/lib/page-head";
+import { requireSession } from "@/services/auth/authSession";
 import { auditPageQueryOptions } from "@/services/workspace/queryOptions";
 import { formatShortDate } from "@/utils/format";
 
 export const Route = createFileRoute("/audit-logs")({
+  ssr: false,
+  beforeLoad: () => requireSession("/audit-logs"),
   loader: ({ context }) => context.queryClient.ensureQueryData(auditPageQueryOptions()),
   pendingMs: 300,
   pendingMinMs: 200,

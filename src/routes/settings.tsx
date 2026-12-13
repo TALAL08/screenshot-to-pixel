@@ -6,9 +6,12 @@ import { AppShell } from "@/components/layout/app-shell";
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { createPageHead } from "@/lib/page-head";
 import { apiConfig } from "@/services/api/apiConfig";
+import { requireSession } from "@/services/auth/authSession";
 import { settingsQueryOptions, userProfileQueryOptions } from "@/services/workspace/queryOptions";
 
 export const Route = createFileRoute("/settings")({
+  ssr: false,
+  beforeLoad: () => requireSession("/settings"),
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(settingsQueryOptions()),

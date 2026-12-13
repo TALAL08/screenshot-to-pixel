@@ -4,9 +4,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { ModuleListPage } from "@/components/workspace/module-list-page";
 import { createPageHead } from "@/lib/page-head";
+import { requireSession } from "@/services/auth/authSession";
 import { customerPageQueryOptions } from "@/services/workspace/queryOptions";
 
 export const Route = createFileRoute("/customers")({
+  ssr: false,
+  beforeLoad: () => requireSession("/customers"),
   loader: ({ context }) => context.queryClient.ensureQueryData(customerPageQueryOptions()),
   pendingMs: 300,
   pendingMinMs: 200,

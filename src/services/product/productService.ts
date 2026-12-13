@@ -1,20 +1,15 @@
 import { apiClient } from "@/services/api/apiClient";
-import { apiConfig } from "@/services/api/apiConfig";
 import { endpoints } from "@/services/api/endpoints";
-import { demoProducts } from "@/services/demo/demoData";
-import { paginateDemo } from "@/services/demo/list";
 import type { ListParams, PaginatedResponse, WorkspacePageData } from "@/types/common.types";
 import type { ProductCreateRequest, ProductDto } from "@/types/product.types";
 
 export const productService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<ProductDto>> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.products.list, { params });
-    return Promise.resolve(paginateDemo(demoProducts, params));
+    return apiClient.get(endpoints.products.list, { params });
   },
 
   getById(id: string): Promise<ProductDto | undefined> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.products.byId(id));
-    return Promise.resolve(demoProducts.find((product) => product.id === id));
+    return apiClient.get(endpoints.products.byId(id));
   },
 
   async getPageData(params: ListParams = {}): Promise<WorkspacePageData> {

@@ -1,16 +1,12 @@
 import { apiClient } from "@/services/api/apiClient";
-import { apiConfig } from "@/services/api/apiConfig";
 import { endpoints } from "@/services/api/endpoints";
-import { demoPayments } from "@/services/demo/demoData";
-import { paginateDemo } from "@/services/demo/list";
 import type { ListParams, PaginatedResponse, WorkspacePageData } from "@/types/common.types";
 import type { PaymentCreateRequest, PaymentDto } from "@/types/payment.types";
 import { formatShortDate } from "@/utils/format";
 
 export const paymentService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<PaymentDto>> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.payments.list, { params });
-    return Promise.resolve(paginateDemo(demoPayments, params));
+    return apiClient.get(endpoints.payments.list, { params });
   },
 
   async getPageData(params: ListParams = {}): Promise<WorkspacePageData> {

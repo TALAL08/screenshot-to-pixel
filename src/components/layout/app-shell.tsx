@@ -6,6 +6,7 @@ import {
   CircleUserRound,
   CreditCard,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   Settings2,
@@ -15,10 +16,10 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { apiConfig } from "@/services/api/apiConfig";
+import { clearSession, signOut } from "@/services/auth/authSession";
 
 const navigationSections = [
   {
@@ -49,9 +50,15 @@ const allNavigationItems = navigationSections.flatMap((section) => section.items
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentPage = allNavigationItems.find((item) => item.to === pathname);
   const pageTitle = pathname === "/settings" ? "Settings" : (currentPage?.label ?? "Workspace");
+
+  async function handleSignOut() {
+    await signOut();
+    await navigate({ to: "/login", replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -137,17 +144,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             Settings
             <ChevronDown className="ml-auto rotate-[-90deg] text-sidebar-foreground/35" size={14} />
           </Link>
-          <div className="mt-3 rounded-xl border border-sidebar-border bg-sidebar-accent/30 p-3">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-sidebar-foreground/80">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`}
-              />
-              {apiConfig.baseUrl ? "API connected" : "Sample workspace"}
-            </div>
-            <p className="mt-1.5 text-[10px] leading-4 text-sidebar-foreground/45">
-              {apiConfig.baseUrl ? "Live business records" : "Illustrative records only"}
-            </p>
-          </div>
+          <button
+            className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-sidebar-foreground/65 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+            onClick={handleSignOut}
+            type="button"
+          >
+            <LogOut aria-hidden="true" className="text-sidebar-foreground/45" size={17} />
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -170,11 +174,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-2.5">
-            {!apiConfig.baseUrl && (
-              <span className="hidden rounded-full border border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] font-medium text-warning sm:inline-flex">
-                Preview data
-              </span>
-            )}
+            <button
+              aria-label="Sign out of Ledgerly"
+              className="rounded-xl border border-border bg-card p-2 text-muted-foreground shadow-sm transition hover:bg-muted"
+              onClick={handleSignOut}
+              type="button"
+            >
+              <LogOut size={15} />
+            </button>
             <Link
               className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[12px] font-medium text-foreground shadow-sm transition hover:bg-muted"
               to="/settings"

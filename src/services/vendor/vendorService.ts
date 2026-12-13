@@ -1,8 +1,5 @@
 import { apiClient } from "@/services/api/apiClient";
-import { apiConfig } from "@/services/api/apiConfig";
 import { endpoints } from "@/services/api/endpoints";
-import { demoVendors } from "@/services/demo/demoData";
-import { paginateDemo } from "@/services/demo/list";
 import type {
   LedgerEntryDto,
   ListParams,
@@ -14,13 +11,11 @@ import { formatShortDate } from "@/utils/format";
 
 export const vendorService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<VendorDto>> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.vendors.list, { params });
-    return Promise.resolve(paginateDemo(demoVendors, params));
+    return apiClient.get(endpoints.vendors.list, { params });
   },
 
   getById(id: string): Promise<VendorDto | undefined> {
-    if (apiConfig.baseUrl) return apiClient.get(endpoints.vendors.byId(id));
-    return Promise.resolve(demoVendors.find((vendor) => vendor.id === id));
+    return apiClient.get(endpoints.vendors.byId(id));
   },
 
   async getPageData(params: ListParams = {}): Promise<WorkspacePageData> {
