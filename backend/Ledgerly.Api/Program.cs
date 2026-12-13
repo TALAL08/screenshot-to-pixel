@@ -11,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var key = config["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32) throw new InvalidOperationException("Set Jwt__Key to a random secret of at least 32 bytes.");
-var connection = config.GetConnectionString("Ledgerly") ?? throw new InvalidOperationException("Set ConnectionStrings__Ledgerly.");
+var connection = config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
 builder.Services.AddDbContext<LedgerlyDbContext>(o => o.UseNpgsql(connection));
 builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>();
 builder.Services.AddControllers(); builder.Services.AddProblemDetails();
@@ -51,6 +51,7 @@ app.Use(async (ctx, next) =>
     }
 });
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
+
 app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
@@ -61,5 +62,6 @@ if (args.Contains("--migrate") || args.Contains("--bootstrap"))
     if (args.Contains("--bootstrap")) await DatabaseBootstrap.Initialize(db, config);
     return;
 }
+
 app.Run();
 public partial class Program;
