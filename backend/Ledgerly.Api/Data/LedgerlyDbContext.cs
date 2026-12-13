@@ -8,6 +8,8 @@ public class LedgerlyDbContext(DbContextOptions<LedgerlyDbContext> options) : Db
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<DocumentItem> DocumentItems => Set<DocumentItem>();
+    public DbSet<DocumentPayment> DocumentPayments => Set<DocumentPayment>();
     public DbSet<Owner> Owners => Set<Owner>();
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<BusinessSettings> Settings => Set<BusinessSettings>();
@@ -24,8 +26,10 @@ public class LedgerlyDbContext(DbContextOptions<LedgerlyDbContext> options) : Db
         b.Entity<Payment>().HasOne(x => x.Party).WithMany().HasForeignKey(x => x.PartyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<DocumentItem>().HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Document>().HasMany(x => x.Items).WithOne().HasForeignKey(x => x.DocumentId);
+        b.Entity<DocumentPayment>().HasOne(x => x.Document).WithMany(x => x.Payments).HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Party>().HasIndex(x => new { x.Kind, x.Name });
         b.Entity<Document>().HasIndex(x => new { x.Kind, x.Date });
+        b.Entity<Document>().HasIndex(x => x.DeletedAt);
         b.Entity<Payment>().HasIndex(x => new { x.PartyId, x.PaymentDate });
         foreach (var e in b.Model.GetEntityTypes()) foreach (var p in e.GetProperties())
         {
