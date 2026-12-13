@@ -19,7 +19,7 @@ import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { clearSession, signOut } from "@/services/auth/authSession";
+import { signOut } from "@/services/auth/authSession";
 
 const navigationSections = [
   {

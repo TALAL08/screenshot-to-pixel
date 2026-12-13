@@ -5,7 +5,7 @@ import { CircleAlert, Wallet } from "lucide-react";
 
 import { createPageHead } from "@/lib/page-head";
 import { authService } from "@/services/auth/authService";
-import { setSession } from "@/services/auth/authSession";
+import { isAuthenticated, setSession } from "@/services/auth/authSession";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -13,9 +13,7 @@ export const Route = createFileRoute("/login")({
     redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined,
   }),
   beforeLoad: () => {
-    // Route components only render in the browser (ssr: false), so this guard never runs on
-    // the server and an already signed-in visitor is sent straight to the workspace.
-    if (typeof window !== "undefined" && localStorage.getItem("ledgerly.session")) {
+    if (isAuthenticated()) {
       throw redirect({ to: "/dashboard" });
     }
   },

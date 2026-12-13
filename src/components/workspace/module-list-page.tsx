@@ -1,8 +1,7 @@
-import { ArrowUpRight, CirclePlus, Database, ListChecks } from "lucide-react";
+import { ArrowUpRight, CirclePlus, ListChecks } from "lucide-react";
 import { getConfiguredCurrency } from "@/services/api/apiConfig";
 
 import { AppShell } from "@/components/layout/app-shell";
-import { apiConfig } from "@/services/api/apiConfig";
 import type { WorkspacePageData } from "@/types/common.types";
 import { formatAmount } from "@/utils/format";
 
@@ -86,38 +85,17 @@ export function ModuleListPage({
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[11px] font-medium text-muted-foreground shadow-sm">
-            <span
-              className={`h-2 w-2 rounded-full ${apiConfig.baseUrl ? "bg-success" : "bg-warning"}`}
-            />
-            {apiConfig.baseUrl ? "Connected API" : "Preview data"}
+            <span className="h-2 w-2 rounded-full bg-success" />
+            Connected API
           </span>
         </section>
-
-        {!apiConfig.baseUrl && (
-          <div className="flex items-start gap-3 rounded-2xl border border-warning/20 bg-warning/10 px-4 py-3.5">
-            <Database aria-hidden="true" className="mt-0.5 shrink-0 text-warning" size={17} />
-            <div>
-              <p className="text-xs font-semibold">Illustrative records</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                These sample records help preview the screens. Connect your API to work with live
-                business data.
-              </p>
-            </div>
-          </div>
-        )}
 
         <section aria-label={`${copy.title} overview`} className="grid gap-3 sm:grid-cols-3">
           <MetricCard
             icon={ListChecks}
             label="Records"
             value={String(data.total)}
-            detail="In this preview"
-          />
-          <MetricCard
-            icon={Database}
-            label="Data source"
-            value={apiConfig.baseUrl ? "API" : "Sample"}
-            detail={apiConfig.baseUrl ? "Configured endpoint" : "Not connected"}
+            detail="Loaded from your API"
           />
           <MetricCard
             icon={CirclePlus}
@@ -210,16 +188,13 @@ export function ModuleListPage({
 
           {data.rows.length === 0 && (
             <div className="px-6 py-14 text-center">
-              <p className="text-sm font-semibold">Nothing to show yet</p>
+              <p className="text-sm font-semibold">Nothing here yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                New records will appear here when the API is connected.
+                New records will appear here once you add them.
               </p>
             </div>
           )}
         </section>
-        <p className="text-center text-[10px] text-muted-foreground">
-          {copy.title} values are for preview only until your API is connected.
-        </p>
       </div>
     </AppShell>
   );

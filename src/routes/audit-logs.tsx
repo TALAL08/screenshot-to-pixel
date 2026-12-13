@@ -69,9 +69,6 @@ function ActivityRoute() {
             ))}
           </div>
         </section>
-        <p className="text-center text-[10px] text-muted-foreground">
-          Sample business activity is illustrative.
-        </p>
       </div>
     </AppShell>
   );

@@ -284,9 +284,6 @@ export function DashboardPage({ summary }: { summary: DashboardSummaryDto }) {
             })}
           </div>
         </section>
-        <p className="text-center text-[10px] text-muted-foreground">
-          Sample business figures are illustrative.
-        </p>
       </div>
     </AppShell>
   );
