@@ -33,7 +33,14 @@ public class Document
     public DateOnly DueDate { get; set; }
     public string Status { get; set; } = "Pending";
     public decimal Total { get; set; }
+    public string Description { get; set; } = "";
+    public decimal Discount { get; set; }
+    public decimal PaidAmount { get; set; }
+    public string PaymentMethod { get; set; } = "Cash";
+    public string WeightNote { get; set; } = "";
+    public DateTime? DeletedAt { get; set; }
     public List<DocumentItem> Items { get; set; } = [];
+    public List<DocumentPayment> Payments { get; set; } = [];
 }
 public class DocumentItem
 {
@@ -42,6 +49,7 @@ public class DocumentItem
     public Guid ProductId { get; set; }
     public Product Product { get; set; } = null!;
     public int Quantity { get; set; }
+    public decimal WeightKg { get; set; }
     public decimal UnitPrice { get; set; }
 }
 public class Payment
@@ -53,6 +61,20 @@ public class Payment
     public DateOnly PaymentDate { get; set; }
     public string Method { get; set; } = "Cash";
     public decimal Amount { get; set; }
+    public DateTime? DeletedAt { get; set; }
+}
+
+// A payment recorded against one document. Full, partial, or over-time installments all
+// reduce the document's receivable/payable; party balances aggregate across these.
+public class DocumentPayment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid DocumentId { get; set; }
+    public Document Document { get; set; } = null!;
+    public DateOnly PaymentDate { get; set; }
+    public string Method { get; set; } = "Cash";
+    public decimal Amount { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }
 public class Owner
 {

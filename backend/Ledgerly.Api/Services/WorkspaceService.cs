@@ -7,9 +7,11 @@ namespace Ledgerly.Api.Services;
 public class WorkspaceService(LedgerlyDbContext db)
 {
     public IQueryable<Party> Parties(string kind) => db.Parties.Where(x => x.Kind == kind);
+    // Live balances count only non-deleted documents and payments.
     public Task<decimal> Balance(Guid id) => db.Parties.Where(p => p.Id == id).Select(p =>
-     p.OpeningBalance + (db.Documents.Where(x => x.PartyId == id).Sum(x => (decimal?)x.Total) ?? 0)
-     - (db.Payments.Where(x => x.PartyId == id).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
+     p.OpeningBalance + (db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Total) ?? 0)
+     - (db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)
+     - (db.DocumentPayments.Where(x => x.Document.PartyId == id && x.DeletedAt == null && x.Document.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
     public void Audit(string action, string entity, Guid id) => db.AuditLogs.Add(new AuditLog { Action = action, Entity = entity, EntityId = id.ToString() });
     public async Task<object> PartyDto(Party p)
     {
@@ -47,79 +49,45 @@ public class WorkspaceService(LedgerlyDbContext db)
     public async Task DeleteProduct(Guid id)
     {
         var p = await GetProduct(id);
-        if (await db.Documents.AnyAsync(x => x.Items.Any(i => i.ProductId == id))) throw new BusinessException("A product with accounting history cannot be deleted.", 409);
+        if (await db.DocumentItems.AnyAsync(x => x.ProductId == id && x.Document.DeletedAt == null)) throw new BusinessException("A product with active accounting history cannot be deleted.", 409);
         db.Products.Remove(p); Audit("Deleted", "Product", id); await db.SaveChangesAsync();
     }
-    public async Task<Document> GetDocument(string kind, Guid id) => await db.Documents.Include(x => x.Party).Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind) ?? throw new BusinessException("Document not found.", 404);
+    public async Task<Document> GetDocument(string kind, Guid id) => await db.Documents.Include(x => x.Party).Include(x => x.Items).Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind) ?? throw new BusinessException("Document not found.", 404);
     public async Task<string> SaleStatus(Document d)
     {
-        var paid = await db.Payments.Where(x => x.PartyId == d.PartyId).SumAsync(x => (decimal?)x.Amount) ?? 0;
-        var opening = d.Party.OpeningBalance;
-        var prior = await db.Documents.Where(x => x.Kind == "Sale" && x.PartyId == d.PartyId && (x.Date < d.Date || (x.Date == d.Date && x.Number.CompareTo(d.Number) < 0))).SumAsync(x => (decimal?)x.Total) ?? 0;
-        if (paid >= opening + prior + d.Total) return "Paid";
-        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Pending";
+        var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
+        if (paid >= d.Total) return "Paid";
+        if (paid > 0) return "Partially Paid";
+        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
+    }
+    public string PurchaseStatus(Document d)
+    {
+        var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
+        if (paid >= d.Total) return "Paid";
+        if (paid > 0) return "Partially Paid";
+        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
     }
     public async Task<object> DocumentDto(Document d)
     {
-        var status = d.Kind == "Sale" ? await SaleStatus(d) : d.Status == "Ordered" && d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : d.Status;
-        return d.Kind == "Sale" ? (object)new { d.Id, InvoiceNumber = d.Number, CustomerId = d.PartyId, CustomerName = d.Party.Name, IssueDate = d.Date, DueDate = d.DueDate, ItemCount = d.Items.Count, Status = status, d.Total }
-         : new { d.Id, PurchaseNumber = d.Number, VendorId = d.PartyId, VendorName = d.Party.Name, OrderDate = d.Date, ExpectedAt = d.DueDate, ItemCount = d.Items.Count, Status = status, d.Total };
-    }
-    public async Task<Document> CreateDocument(string kind, Guid partyId, DateOnly date, DateOnly due, List<(Guid ProductId, int Quantity, decimal Price)> items)
-    {
-        if (date == default || due < date) throw new BusinessException("Dates must be valid and due date cannot precede the document date.");
-        if (items.Count == 0 || items.Count > 500 || items.Select(x => x.ProductId).Distinct().Count() != items.Count) throw new BusinessException("Supply 1–500 distinct products.");
-        if (items.Any(x => BusinessRules.Money(x.Price) != x.Price)) throw new BusinessException("Item prices must use at most two decimal places.");
-        var total = BusinessRules.Total(items.Select(x => (x.Quantity, x.Price)));
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var party = await GetParty(kind == "Sale" ? "Customer" : "Vendor", partyId);
-        if (party.Status != "Active") throw new BusinessException("Party must be active.");
-        var d = new Document { Kind = kind, Number = $"{(kind == "Sale" ? "INV" : "PO")}-{Guid.NewGuid():N}", Party = party, Date = date, DueDate = due, Total = total, Status = kind == "Sale" ? "Pending" : "Ordered" };
-        foreach (var item in items)
+        var paid = d.PaidAmount + d.Payments.Where(x => x.DeletedAt == null).Sum(x => x.Amount);
+        var grandTotal = BusinessRules.Money(d.Total - d.Discount);
+        var status = d.Kind == "Sale" ? await SaleStatus(d) : PurchaseStatus(d);
+        var balance = d.PartyId == Guid.Empty ? 0 : await Balance(d.PartyId);
+        return d.Kind == "Sale" ? (object)new
         {
-            var product = await GetProduct(item.ProductId);
-            if (kind == "Sale") { BusinessRules.CheckStock(product.StockQuantity, item.Quantity); product.StockQuantity -= item.Quantity; }
-            d.Items.Add(new DocumentItem { Product = product, Quantity = item.Quantity, UnitPrice = item.Price });
-        }
-        party.LastActivityAt = date > party.LastActivityAt ? date : party.LastActivityAt;
-        db.Documents.Add(d); Audit("Created", kind, d.Id); await db.SaveChangesAsync(); await tx.CommitAsync(); return d;
-    }
-    public async Task<Document> Receive(Guid id)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var d = await GetDocument("Purchase", id);
-        if (d.Status == "Received") throw new BusinessException("Purchase was already received.", 409);
-        foreach (var item in d.Items) { var product = await GetProduct(item.ProductId); product.StockQuantity = checked(product.StockQuantity + item.Quantity); }
-        d.Status = "Received"; Audit("Received", "Purchase", id); await db.SaveChangesAsync(); await tx.CommitAsync(); return d;
-    }
-    public static object PaymentDto(Payment p) => new { p.Id, p.Reference, PartyName = p.Party.Name, PartyType = p.Party.Kind, p.PaymentDate, p.Method, Status = "Completed", p.Amount };
-    public async Task<Payment> CreatePayment(PaymentRequest r)
-    {
-        if (r.PaymentDate == default || r.PaymentDate > DateOnly.FromDateTime(DateTime.UtcNow)) throw new BusinessException("Payment date must be valid and not in the future.");
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var party = await GetParty(r.PartyType, r.PartyId);
-        BusinessRules.CheckPayment(await Balance(party.Id), r.Amount);
-        var p = new Payment { Party = party, Amount = r.Amount, PaymentDate = r.PaymentDate, Method = r.Method, Reference = $"PAY-{Guid.NewGuid():N}" };
-        db.Payments.Add(p); Audit("Recorded", "Payment", p.Id); await db.SaveChangesAsync(); await tx.CommitAsync(); return p;
-    }
-    public async Task<PageResult<LedgerEntry>> Ledger(string kind, Guid id, ListQuery q)
-    {
-        var party = await GetParty(kind, id);
-        var entries = db.Documents.Where(x => x.PartyId == id).Select(x => new { x.Id, x.Date, Description = x.Kind, Reference = x.Number, Debit = x.Total, Credit = 0m })
-         .Concat(db.Payments.Where(x => x.PartyId == id).Select(x => new { x.Id, Date = x.PaymentDate, Description = "Payment", x.Reference, Debit = 0m, Credit = x.Amount }));
-        // Opening balance has an explicit entry and sorting is deterministic.
-        var opening = new LedgerEntry(party.Id, DateOnly.MinValue, "Opening balance", "OPENING", party.OpeningBalance, 0, party.OpeningBalance);
-        var total = await entries.CountAsync() + 1;
-        var skip = checked((q.Page - 1) * q.PageSize);
-        var ordered = entries.OrderBy(x => x.Date).ThenBy(x => x.Reference);
-        var beforeCount = Math.Max(0, skip - 1);
-        var prior = await ordered.Take(beforeCount).SumAsync(x => (decimal?)(x.Debit - x.Credit)) ?? 0;
-        var balance = party.OpeningBalance + prior;
-        var result = new List<LedgerEntry>();
-        if (skip == 0) result.Add(opening);
-        var rows = await ordered.Skip(beforeCount).Take(q.PageSize - result.Count).ToListAsync();
-        foreach (var e in rows) { balance += e.Debit - e.Credit; result.Add(new(e.Id, e.Date, e.Description, e.Reference, e.Debit, e.Credit, balance)); }
-        return new(result, total, q.Page, q.PageSize);
+            d.Id, InvoiceNumber = d.Number, CustomerId = d.PartyId, CustomerName = d.Party?.Name ?? "Walk-in customer",
+            IssueDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
+            GrandTotal = grandTotal, AmountPaid = paid, Receivable = BusinessRules.Money(grandTotal - paid), d.Total,
+            d.PaymentMethod, d.DeletedAt, d.WeightNote,
+            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
+        } : new
+        {
+            d.Id, PurchaseNumber = d.Number, VendorId = d.PartyId, VendorName = d.Party?.Name ?? "",
+            OrderDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
+            GrandTotal = grandTotal, AmountPaid = paid, Payable = BusinessRules.Money(grandTotal - paid), d.Total,
+            d.PaymentMethod, d.DeletedAt, d.WeightNote,
+            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
+        };
     }
     public static async Task<PageResult<T>> Page<T>(IQueryable<T> query, ListQuery q)
     {
