@@ -15,39 +15,51 @@ var connection = config.GetConnectionString("Ledgerly") ?? throw new InvalidOper
 builder.Services.AddDbContext<LedgerlyDbContext>(o => o.UseNpgsql(connection));
 builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>();
 builder.Services.AddControllers(); builder.Services.AddProblemDetails();
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => {
- o.TokenValidationParameters = new TokenValidationParameters {
-  ValidateIssuer = true, ValidateAudience = true, ValidateIssuerSigningKey = true, ValidateLifetime = true,
-  ValidIssuer = config["Jwt:Issuer"], ValidAudience = config["Jwt:Audience"], IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), ClockSkew = TimeSpan.FromSeconds(30)
- };
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+{
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateIssuerSigningKey = true,
+        ValidateLifetime = true,
+        ValidIssuer = config["Jwt:Issuer"],
+        ValidAudience = config["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+        ClockSkew = TimeSpan.FromSeconds(30)
+    };
 });
 builder.Services.AddAuthorization(o => o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 var origins = config.GetSection("Cors:Origins").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
-builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen(o => {
- o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" });
- o.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
+builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen(o =>
+{
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT" });
+    o.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
 });
 var app = builder.Build();
-app.Use(async (ctx, next) => {
- try { await next(); }
- catch (Exception ex) {
-  if (ctx.Response.HasStarted) throw;
-  var status = ex is BusinessException b ? b.Status : ex is DbUpdateException or PostgresException ? 409 : ex is OverflowException ? 422 : 500;
-  var message = ex is BusinessException ? ex.Message : status == 409 ? "The operation conflicted with existing data or a concurrent update. Refresh and retry." : status == 422 ? "The requested quantity is too large." : "The request could not be completed.";
-  if (status == 500) app.Logger.LogError(ex, "Request failed {TraceId}", ctx.TraceIdentifier);
-  ctx.Response.Clear(); await Results.Problem(statusCode: status, title: message, extensions: new Dictionary<string, object?> { ["traceId"] = ctx.TraceIdentifier }).ExecuteAsync(ctx);
- }
+app.Use(async (ctx, next) =>
+{
+    try { await next(); }
+    catch (Exception ex)
+    {
+        if (ctx.Response.HasStarted) throw;
+        var status = ex is BusinessException b ? b.Status : ex is DbUpdateException or PostgresException ? 409 : ex is OverflowException ? 422 : 500;
+        var message = ex is BusinessException ? ex.Message : status == 409 ? "The operation conflicted with existing data or a concurrent update. Refresh and retry." : status == 422 ? "The requested quantity is too large." : "The request could not be completed.";
+        if (status == 500) app.Logger.LogError(ex, "Request failed {TraceId}", ctx.TraceIdentifier);
+        ctx.Response.Clear(); await Results.Problem(statusCode: status, title: message, extensions: new Dictionary<string, object?> { ["traceId"] = ctx.TraceIdentifier }).ExecuteAsync(ctx);
+    }
 });
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
-if (args.Contains("--migrate") || args.Contains("--bootstrap")) {
- using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<LedgerlyDbContext>();
- if (args.Contains("--migrate")) await db.Database.MigrateAsync();
- if (args.Contains("--bootstrap")) await DatabaseBootstrap.Initialize(db, config);
- return;
+if (args.Contains("--migrate") || args.Contains("--bootstrap"))
+{
+    using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<LedgerlyDbContext>();
+    if (args.Contains("--migrate")) await db.Database.MigrateAsync();
+    if (args.Contains("--bootstrap")) await DatabaseBootstrap.Initialize(db, config);
+    return;
 }
 app.Run();
 public partial class Program;

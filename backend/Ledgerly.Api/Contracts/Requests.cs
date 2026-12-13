@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 namespace Ledgerly.Api.Contracts;
+
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 public record RefreshRequest([Required] string RefreshToken);
 public record PartyRequest(
@@ -22,15 +23,16 @@ public record PaymentRequest(Guid PartyId, [Required, RegularExpression("Custome
  [Range(0.01, 1000000000000d)] decimal Amount);
 public record SettingsRequest([Required, StringLength(200)] string BusinessName,
  [Required, RegularExpression("PKR")] string Currency, [Required, StringLength(100)] string Timezone);
-public class ListQuery {
- [Range(1, int.MaxValue)] public int Page { get; set; } = 1;
- [Range(1, 100)] public int PageSize { get; set; } = 20;
- [StringLength(200)] public string? Search { get; set; }
- [StringLength(40)] public string? Status { get; set; }
- [StringLength(40)] public string? SortBy { get; set; }
- [RegularExpression("asc|desc")] public string SortOrder { get; set; } = "asc";
- public DateOnly? From { get; set; }
- public DateOnly? To { get; set; }
+public class ListQuery
+{
+    [Range(1, int.MaxValue)] public int Page { get; set; } = 1;
+    [Range(1, 100)] public int PageSize { get; set; } = 20;
+    [StringLength(200)] public string? Search { get; set; }
+    [StringLength(40)] public string? Status { get; set; }
+    [StringLength(40)] public string? SortBy { get; set; }
+    [RegularExpression("asc|desc")] public string SortOrder { get; set; } = "asc";
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
 }
 public record PageResult<T>(IEnumerable<T> Items, int Total, int Page, int PageSize);
 public record TokenResponse(string AccessToken, string RefreshToken, DateTime ExpiresAt);
