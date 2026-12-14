@@ -9,9 +9,10 @@ public class WorkspaceService(LedgerlyDbContext db)
     public IQueryable<Party> Parties(string kind) => db.Parties.Where(x => x.Kind == kind);
     // Live balances count only non-deleted documents and payments.
     public Task<decimal> Balance(Guid id) => db.Parties.Where(p => p.Id == id).Select(p =>
-     p.OpeningBalance + (db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Total) ?? 0)
+     p.OpeningBalance
+     + (db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Total) ?? 0)
      - (db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)
-     - (db.DocumentPayments.Where(x => x.Document.PartyId == id && x.DeletedAt == null && x.Document.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
+     - (db.Set<DocumentPayment>().Where(x => x.Document.PartyId == id && x.DeletedAt == null && x.Document.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
     public void Audit(string action, string entity, Guid id) => db.AuditLogs.Add(new AuditLog { Action = action, Entity = entity, EntityId = id.ToString() });
     public async Task<object> PartyDto(Party p)
     {
@@ -49,10 +50,10 @@ public class WorkspaceService(LedgerlyDbContext db)
     public async Task DeleteProduct(Guid id)
     {
         var p = await GetProduct(id);
-        if (await db.DocumentItems.AnyAsync(x => x.ProductId == id && x.Document.DeletedAt == null)) throw new BusinessException("A product with active accounting history cannot be deleted.", 409);
+        if (await db.Documents.AnyAsync(x => x.DeletedAt == null && x.Items.Any(i => i.ProductId == id))) throw new BusinessException("A product with active accounting history cannot be deleted.", 409);
         db.Products.Remove(p); Audit("Deleted", "Product", id); await db.SaveChangesAsync();
     }
-    public async Task<Document> GetDocument(string kind, Guid id) => await db.Documents.Include(x => x.Party).Include(x => x.Items).Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind) ?? throw new BusinessException("Document not found.", 404);
+    public async Task<Document> GetDocument(string kind, Guid id) => await db.Documents.Include(x => x.Party).Include(x => x.Items).ThenInclude(i => i.Product).Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind) ?? throw new BusinessException("Document not found.", 404);
     public async Task<string> SaleStatus(Document d)
     {
         var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
@@ -101,7 +102,7 @@ public class WorkspaceService(LedgerlyDbContext db)
         var paid = d.PaidAmount + d.Payments.Where(x => x.DeletedAt == null).Sum(x => x.Amount);
         var grandTotal = BusinessRules.Money(d.Total - d.Discount);
         var status = d.Kind == "Sale" ? await SaleStatus(d) : PurchaseStatus(d);
-        var balance = d.PartyId == Guid.Empty ? 0 : await Balance(d.PartyId);
+        var balance = d.PartyId is null ? 0 : await Balance(d.PartyId.Value);
         return d.Kind == "Sale" ? (object)new
         {
             d.Id, InvoiceNumber = d.Number, CustomerId = d.PartyId, CustomerName = d.Party?.Name ?? "Walk-in customer",

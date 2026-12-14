@@ -21,10 +21,13 @@ export const endpoints = {
   sales: {
     list: "/sales",
     byId: (id: string) => `/sales/${id}`,
+    payments: (id: string) => `/sales/${id}/payments`,
   },
   purchases: {
     list: "/purchases",
     byId: (id: string) => `/purchases/${id}`,
+    payments: (id: string) => `/purchases/${id}/payments`,
+    receive: (id: string) => `/purchases/${id}/receive`,
   },
   payments: {
     list: "/payments",

@@ -24,7 +24,7 @@ public class DocumentsService(LedgerlyDbContext db, WorkspaceService workspace)
     static decimal PaidOf(Document d) => d.PaidAmount + d.Payments.Where(x => x.DeletedAt == null).Sum(x => x.Amount);
 
     async Task<Document> LoadFull(Guid id, string kind) =>
-        await db.Documents.Include(x => x.Party).Include(x => x.Items).Include(x => x.Payments)
+        await db.Documents.Include(x => x.Party).Include(x => x.Items).ThenInclude(i => i.Product).Include(x => x.Payments)
             .SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind)
         ?? throw new BusinessException("Document not found.", 404);
 

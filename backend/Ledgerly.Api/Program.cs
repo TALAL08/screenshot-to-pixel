@@ -13,7 +13,7 @@ var key = config["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32) throw new InvalidOperationException("Set Jwt__Key to a random secret of at least 32 bytes.");
 var connection = config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
 builder.Services.AddDbContext<LedgerlyDbContext>(o => o.UseNpgsql(connection));
-builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>();
+builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<DocumentsService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>();
 builder.Services.AddControllers(); builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
