@@ -1,12 +1,14 @@
-using System.Text;
 using Ledgerly.Api.Data;
+using Ledgerly.Api.Domain;
 using Ledgerly.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
+using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var key = config["Jwt:Key"];
@@ -55,13 +57,47 @@ if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
 app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
+using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<LedgerlyDbContext>();
 if (args.Contains("--migrate") || args.Contains("--bootstrap"))
 {
-    using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<LedgerlyDbContext>();
     if (args.Contains("--migrate")) await db.Database.MigrateAsync();
     if (args.Contains("--bootstrap")) await DatabaseBootstrap.Initialize(db, config);
     return;
 }
+
+
+var email = "admin@gmail.com";
+
+var existingOwner = await db.Owners
+    .FirstOrDefaultAsync(x => x.Email == email);
+
+if (existingOwner == null)
+{
+    var owner = new Owner
+    {
+        Id = Guid.NewGuid(),
+        DisplayName = "Admin",
+        Email = email
+    };
+
+    var passwordHasher = new PasswordHasher<Owner>();
+
+    owner.PasswordHash = passwordHasher.HashPassword(
+        owner,
+        "Dev@123"
+    );
+
+    db.Owners.Add(owner);
+
+    await db.SaveChangesAsync();
+
+    Console.WriteLine("Admin owner created successfully.");
+}
+else
+{
+    Console.WriteLine("Admin owner already exists.");
+}
+
 
 app.Run();
 public partial class Program;
