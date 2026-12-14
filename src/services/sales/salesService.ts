@@ -1,7 +1,12 @@
 import { apiClient } from "@/services/api/apiClient";
 import { endpoints } from "@/services/api/endpoints";
-import type { ListParams, PaginatedResponse, WorkspacePageData } from "@/types/common.types";
-import type { SalesCreateRequest, SalesInvoiceDto } from "@/types/sales.types";
+import type { ListParams, PaginatedResponse } from "@/types/common.types";
+import type {
+  DocumentPaymentRequest,
+  DocumentStatus,
+  SalesCreateRequest,
+  SalesInvoiceDto,
+} from "@/types/sales.types";
 import { formatShortDate } from "@/utils/format";
 
 export const salesService = {
@@ -9,27 +14,40 @@ export const salesService = {
     return apiClient.get(endpoints.sales.list, { params });
   },
 
-  getById(id: string): Promise<SalesInvoiceDto | undefined> {
+  getById(id: string): Promise<SalesInvoiceDto> {
     return apiClient.get(endpoints.sales.byId(id));
-  },
-
-  async getPageData(params: ListParams = {}): Promise<WorkspacePageData> {
-    const result = await this.getAll(params);
-    return {
-      total: result.total,
-      rows: result.items.map((sale) => ({
-        id: sale.id,
-        primary: sale.invoiceNumber,
-        secondary: sale.customerName,
-        reference: `${sale.itemCount} items`,
-        activity: `Issued ${formatShortDate(sale.issueDate)}`,
-        status: sale.status,
-        amount: sale.total,
-      })),
-    };
   },
 
   create(data: SalesCreateRequest): Promise<SalesInvoiceDto> {
     return apiClient.post(endpoints.sales.list, data);
   },
+
+  update(id: string, data: SalesCreateRequest): Promise<SalesInvoiceDto> {
+    return apiClient.put(endpoints.sales.byId(id), data);
+  },
+
+  softDelete(id: string): Promise<void> {
+    return apiClient.delete(endpoints.sales.byId(id));
+  },
+
+  recordPayment(id: string, data: DocumentPaymentRequest): Promise<SalesInvoiceDto> {
+    return apiClient.post(endpoints.sales.payments(id), data);
+  },
+
+  toRow(sale: SalesInvoiceDto) {
+    return {
+      id: sale.id,
+      primary: sale.invoiceNumber,
+      secondary: sale.customerName,
+      reference:
+        sale.itemCount > 0
+          ? `${sale.itemCount} item${sale.itemCount === 1 ? "" : "s"}`
+          : "Description sale",
+      activity: `Issued ${formatShortDate(sale.issueDate)}`,
+      status: sale.status,
+      amount: sale.grandTotal,
+    };
+  },
 };
+
+export type { DocumentStatus };

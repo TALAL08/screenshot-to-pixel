@@ -69,7 +69,11 @@ function LoginRoute() {
               className="mt-6 flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3"
               role="alert"
             >
-              <CircleAlert aria-hidden="true" className="mt-0.5 shrink-0 text-destructive" size={15} />
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-destructive"
+                size={15}
+              />
               <p className="text-xs leading-5 text-destructive">
                 {message.startsWith("Invalid email or password")
                   ? "That email or password doesn't match your owner account."
