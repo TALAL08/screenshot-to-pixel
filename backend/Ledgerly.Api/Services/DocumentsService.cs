@@ -109,9 +109,10 @@ public class DocumentsService(LedgerlyDbContext db, WorkspaceService workspace)
         d.Items.Clear();
 
         var party = await RequireParty(r.PartyId, kind == "Sale" ? "Customer" : "Vendor");
-        d.Party = party;
+        if (party is not null) d.Party = party;
         d.Date = r.IssueDate == default ? d.Date : r.IssueDate;
-        d.DueDate = r.DueDate < d.Date ? throw new BusinessException("The due date cannot precede the document date.") : r.DueDate;
+        if (r.DueDate < d.Date) throw new BusinessException("The due date cannot precede the document date.");
+        d.DueDate = r.DueDate == default ? d.DueDate : r.DueDate;
         d.Description = (r.Description ?? "").Trim();
         d.Discount = BusinessRules.Money(r.Discount);
         d.PaymentMethod = r.PaymentMethod;
@@ -202,5 +203,46 @@ public class DocumentsService(LedgerlyDbContext db, WorkspaceService workspace)
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return d;
+    }
+
+    public async Task<Document> LoadFullPublic(string kind, Guid id) => await LoadFull(id, kind);
+
+    public async Task<object> DocumentDto(string kind, Document d)
+    {
+        var paid = PaidOf(d);
+        var grandTotal = BusinessRules.Money(d.Total - d.Discount);
+        var status = StatusOf(d, paid);
+        return kind == "Sale" ? (object)new
+        {
+            d.Id, InvoiceNumber = d.Number, CustomerId = d.PartyId, CustomerName = d.Party?.Name ?? "Walk-in customer",
+            IssueDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
+            GrandTotal = grandTotal, AmountPaid = paid, Receivable = BusinessRules.Money(grandTotal - paid), d.Total,
+            d.PaymentMethod, d.DeletedAt, d.WeightNote,
+            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
+        } : new
+        {
+            d.Id, PurchaseNumber = d.Number, VendorId = d.PartyId, VendorName = d.Party?.Name ?? "",
+            OrderDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
+            GrandTotal = grandTotal, AmountPaid = paid, Payable = BusinessRules.Money(grandTotal - paid), d.Total,
+            d.PaymentMethod, d.DeletedAt, d.WeightNote,
+            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
+        };
+    }
+
+    static string StatusOf(Document d, decimal paid)
+    {
+        if (paid >= d.Total && d.Total > 0) return "Paid";
+        if (paid > 0) return "Partially Paid";
+        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
+    }
+
+    public async Task<Document> ReceiveAsync(Guid id)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var d = await LoadFull(id, "Purchase");
+        if (d.DeletedAt is not null) throw new BusinessException("A deleted purchase cannot be received.", 409);
+        if (d.Status == "Received") throw new BusinessException("Purchase was already received.", 409);
+        foreach (var item in d.Items) { var product = await workspace.GetProduct(item.ProductId); product.StockQuantity = checked(product.StockQuantity + item.Quantity); }
+        d.Status = "Received"; workspace.Audit("Received", "Purchase", d.Id); await db.SaveChangesAsync(); await tx.CommitAsync(); return d;
     }
 }

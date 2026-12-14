@@ -27,8 +27,9 @@ public class Document
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Kind { get; set; } = "Sale";
     public string Number { get; set; } = "";
-    public Guid PartyId { get; set; }
-    public Party Party { get; set; } = null!;
+    // Null for walk-in sales where no customer is recorded.
+    public Guid? PartyId { get; set; }
+    public Party? Party { get; set; }
     public DateOnly Date { get; set; }
     public DateOnly DueDate { get; set; }
     public string Status { get; set; } = "Pending";

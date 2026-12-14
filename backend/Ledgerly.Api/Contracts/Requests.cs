@@ -19,10 +19,11 @@ public record DocumentPaymentRequest(DateOnly PaymentDate,
  [Range(0.01, 1000000000000d)] decimal Amount);
 public record DocumentRequest(
  Guid? PartyId, [StringLength(200)] string? Description, DateOnly IssueDate, DateOnly DueDate,
- decimal Discount, decimal PaidAmount,
+ decimal Discount, decimal PaidAmount, decimal TotalAmount,
  [Required, RegularExpression("Bank transfer|Card|Cash|Cheque")] string PaymentMethod,
- [StringLength(200)] string? WeightNote, int? Quantity, decimal? UnitPrice,
+ [StringLength(200)] string? WeightNote,
  [MinLength(0), MaxLength(500)] List<DocumentItemRequest>? Items);
+public record DocumentItemDto(Guid Id, Guid ProductId, string ProductName, int Quantity, decimal WeightKg, decimal UnitPrice, decimal LineTotal);
 public record PaymentRequest(Guid PartyId, [Required, RegularExpression("Customer|Vendor")] string PartyType,
  DateOnly PaymentDate, [Required, RegularExpression("Bank transfer|Card|Cash|Cheque")] string Method,
  [Range(0.01, 1000000000000d)] decimal Amount);

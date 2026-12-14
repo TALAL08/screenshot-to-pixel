@@ -60,6 +60,35 @@ public class WorkspaceService(LedgerlyDbContext db)
         if (paid > 0) return "Partially Paid";
         return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
     }
+    public static object PaymentDto(Payment p) => new { p.Id, p.Reference, PartyName = p.Party.Name, PartyType = p.Party.Kind, p.PaymentDate, p.Method, Status = "Completed", p.Amount };
+    public async Task<Payment> CreatePayment(PaymentRequest r)
+    {
+        if (r.PaymentDate == default || r.PaymentDate > DateOnly.FromDateTime(DateTime.UtcNow)) throw new BusinessException("Payment date must be valid and not in the future.");
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var party = await GetParty(r.PartyType, r.PartyId);
+        BusinessRules.CheckPayment(await Balance(party.Id), r.Amount);
+        var p = new Payment { Party = party, Amount = r.Amount, PaymentDate = r.PaymentDate, Method = r.Method, Reference = $"PAY-{Guid.NewGuid():N}" };
+        db.Payments.Add(p); Audit("Recorded", "Payment", p.Id); await db.SaveChangesAsync(); await tx.CommitAsync(); return p;
+    }
+    public async Task<PageResult<LedgerEntry>> Ledger(string kind, Guid id, ListQuery q)
+    {
+        var party = await GetParty(kind, id);
+        var entries = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Select(x => new { x.Id, x.Date, Description = x.Kind, Reference = x.Number, Debit = x.Total, Credit = 0m })
+         .Concat(db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Select(x => new { x.Id, Date = x.PaymentDate, Description = "Payment", x.Reference, Debit = 0m, Credit = x.Amount }));
+        // Opening balance has an explicit entry and sorting is deterministic.
+        var opening = new LedgerEntry(party.Id, DateOnly.MinValue, "Opening balance", "OPENING", party.OpeningBalance, 0, party.OpeningBalance);
+        var total = await entries.CountAsync() + 1;
+        var skip = checked((q.Page - 1) * q.PageSize);
+        var ordered = entries.OrderBy(x => x.Date).ThenBy(x => x.Reference);
+        var beforeCount = Math.Max(0, skip - 1);
+        var prior = await ordered.Take(beforeCount).SumAsync(x => (decimal?)(x.Debit - x.Credit)) ?? 0;
+        var balance = party.OpeningBalance + prior;
+        var result = new List<LedgerEntry>();
+        if (skip == 0) result.Add(opening);
+        var rows = await ordered.Skip(beforeCount).Take(q.PageSize - result.Count).ToListAsync();
+        foreach (var e in rows) { balance += e.Debit - e.Credit; result.Add(new(e.Id, e.Date, e.Description, e.Reference, e.Debit, e.Credit, balance)); }
+        return new(result, total, q.Page, q.PageSize);
+    }
     public string PurchaseStatus(Document d)
     {
         var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
@@ -88,6 +117,15 @@ public class WorkspaceService(LedgerlyDbContext db)
             d.PaymentMethod, d.DeletedAt, d.WeightNote,
             Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
         };
+    }
+    public async Task<Document> Receive(Guid id)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var d = await db.Documents.Include(x => x.Items).SingleOrDefaultAsync(x => x.Id == id && x.Kind == "Purchase") ?? throw new BusinessException("Document not found.", 404);
+        if (d.DeletedAt is not null) throw new BusinessException("A deleted purchase cannot be received.", 409);
+        if (d.Status == "Received") throw new BusinessException("Purchase was already received.", 409);
+        foreach (var item in d.Items) { var product = await GetProduct(item.ProductId); product.StockQuantity = checked(product.StockQuantity + item.Quantity); }
+        d.Status = "Received"; Audit("Received", "Purchase", id); await db.SaveChangesAsync(); await tx.CommitAsync(); return d;
     }
     public static async Task<PageResult<T>> Page<T>(IQueryable<T> query, ListQuery q)
     {
