@@ -257,12 +257,10 @@ namespace Ledgerly.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Company")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -284,7 +282,6 @@ namespace Ledgerly.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Phone")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 

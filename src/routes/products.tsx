@@ -5,7 +5,14 @@ import { useState } from "react";
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { DeleteRecordDialog, useDeleteRecord } from "@/components/workspace/delete-record-dialog";
 import { ModuleListPage } from "@/components/workspace/module-list-page";
-import { Field, RecordFormDialog, TextInput } from "@/components/workspace/record-form";
+import {
+  fieldError,
+  Field,
+  FormFieldError,
+  invalidInputClasses,
+  RecordFormDialog,
+  TextInput,
+} from "@/components/workspace/record-form";
 import { createPageHead } from "@/lib/page-head";
 import { requireSession } from "@/services/auth/authSession";
 import { productService } from "@/services/product/productService";
@@ -38,6 +45,18 @@ type ProductFormValues = Omit<
   unitPrice: string;
 };
 
+type ProductErrors = Partial<Record<keyof ProductFormValues, string>>;
+
+function validateProduct(values: ProductFormValues): ProductErrors {
+  const errors: ProductErrors = {};
+  if (!values.name.trim()) errors.name = "Name is required.";
+  if (!values.sku.trim()) errors.sku = "SKU is required.";
+  if (!(Number(values.stockQuantity) >= 0)) errors.stockQuantity = "Stock cannot be negative.";
+  if (!(Number(values.reorderLevel) >= 0)) errors.reorderLevel = "Reorder level cannot be negative.";
+  if (!(Number(values.unitPrice) > 0)) errors.unitPrice = "Unit price must be greater than zero.";
+  return errors;
+}
+
 function toValues(product?: ProductDto): ProductFormValues {
   return {
     name: product?.name ?? "",
@@ -60,6 +79,7 @@ function ProductsRoute() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ProductDto | undefined>(undefined);
   const [values, setValues] = useState<ProductFormValues>(() => toValues());
+  const [errors, setErrors] = useState<ProductErrors>({});
   const deleteState = useDeleteRecord();
 
   const save = useMutation({
@@ -82,6 +102,7 @@ function ProductsRoute() {
   function openAdd() {
     setEditing(undefined);
     setValues(toValues());
+    setErrors({});
     setFormOpen(true);
   }
 
@@ -90,18 +111,29 @@ function ProductsRoute() {
     if (!product) return;
     setEditing(product);
     setValues(toValues(product));
+    setErrors({});
     setFormOpen(true);
   }
 
   function bind<K extends keyof ProductFormValues>(key: K) {
     return {
       value: values[key] as string,
-      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
-        setValues((previous) => ({ ...previous, [key]: event.target.value })),
+      className: errors[key] ? invalidInputClasses : undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+        const next = event.target.value;
+        setValues((previous) => {
+          const updated = { ...previous, [key]: next };
+          if (errors[key]) setErrors((prev) => ({ ...prev, [key]: validateProduct(updated)[key] }));
+          return updated;
+        });
+      },
     };
   }
 
   function submit() {
+    const nextErrors = validateProduct(values);
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
     const request: ProductCreateRequest = {
       name: values.name.trim(),
       sku: values.sku.trim(),
@@ -146,7 +178,10 @@ function ProductsRoute() {
         error={save.error?.message ?? null}
         onOpenChange={(open) => {
           setFormOpen(open);
-          if (!open) save.reset();
+          if (!open) {
+            save.reset();
+            setErrors({});
+          }
         }}
         onSubmit={submit}
         open={formOpen}
@@ -157,15 +192,18 @@ function ProductsRoute() {
       >
         <Field id="product-name" label="Name">
           <TextInput id="product-name" placeholder="Ceramic Pour-over Set" {...bind("name")} />
+          <FormFieldError id="product-name-error" message={fieldError(errors.name)} />
         </Field>
         <Field hint="Unique code used to track the item." id="product-sku" label="SKU">
           <TextInput id="product-sku" placeholder="KIT-POUR-01" {...bind("sku")} />
+          <FormFieldError id="product-sku-error" message={fieldError(errors.sku)} />
         </Field>
         <Field hint="Optional grouping, e.g. Kitchen." id="product-category" label="Category">
           <TextInput id="product-category" placeholder="Kitchen" {...bind("category")} />
         </Field>
         <Field id="product-stock" label="Stock quantity">
           <TextInput id="product-stock" min="0" step="1" type="number" {...bind("stockQuantity")} />
+          <FormFieldError id="product-stock-error" message={fieldError(errors.stockQuantity)} />
         </Field>
         <Field
           hint="Stock level that triggers a low-stock warning."
@@ -179,9 +217,11 @@ function ProductsRoute() {
             type="number"
             {...bind("reorderLevel")}
           />
+          <FormFieldError id="product-reorder-error" message={fieldError(errors.reorderLevel)} />
         </Field>
         <Field id="product-price" label="Unit price">
           <TextInput id="product-price" min="0" step="0.01" type="number" {...bind("unitPrice")} />
+          <FormFieldError id="product-price-error" message={fieldError(errors.unitPrice)} />
         </Field>
       </RecordFormDialog>
 

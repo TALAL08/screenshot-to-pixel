@@ -4,7 +4,12 @@ import { useState } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { DeleteRecordDialog, useDeleteRecord } from "@/components/workspace/delete-record-dialog";
-import { Field } from "@/components/workspace/record-form";
+import {
+  fieldError,
+  Field,
+  FormFieldError,
+  invalidInputClasses,
+} from "@/components/workspace/record-form";
 import type { WorkspaceModuleKey } from "@/components/workspace/module-list-page";
 import type { ListParams } from "@/types/common.types";
 import { formatAmount, formatShortDate } from "@/utils/format";
@@ -123,6 +128,19 @@ function emptyValues(): DocumentFormValues {
   };
 }
 
+interface DocumentFieldErrors {
+  partyId?: string;
+  description?: string;
+  descriptionTotal?: string;
+  discount?: string;
+  paidAmount?: string;
+  lines: Record<string, Partial<Record<"productId" | "quantity" | "unitPrice", string>>>;
+}
+
+function emptyFieldErrors(): DocumentFieldErrors {
+  return { lines: {} };
+}
+
 export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const queryClient = useQueryClient();
   const deleteState = useDeleteRecord();
@@ -167,6 +185,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const [descriptionOnlyMode, setDescriptionOnlyMode] = useState(false);
   const [values, setValues] = useState<DocumentFormValues>(emptyValues);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<DocumentFieldErrors>(emptyFieldErrors);
 
   const [viewId, setViewId] = useState<string | null>(null);
   const viewQuery = useQuery({
@@ -233,6 +252,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
     setDescriptionOnlyMode(false);
     setValues(emptyValues());
     setFormError(null);
+    setFieldErrors(emptyFieldErrors());
     setFormOpen(true);
   }
 
@@ -260,6 +280,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
       })),
     });
     setFormError(null);
+    setFieldErrors(emptyFieldErrors());
     setFormOpen(true);
   }
 
@@ -271,6 +292,28 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const remaining = grandTotal - paidAmount;
   const view = viewQuery.data;
 
+  function validateForm(v: DocumentFormValues, descriptionOnly: boolean): DocumentFieldErrors {
+    const errors: DocumentFieldErrors = { lines: {} };
+    if (config.partyRequired && !v.partyId)
+      errors.partyId = `Select a ${config.partyLabel.toLowerCase()}.`;
+    if (descriptionOnly) {
+      if (!v.description.trim()) errors.description = "Description is required.";
+      if (!(Number(v.descriptionTotal) > 0))
+        errors.descriptionTotal = "Total amount must be greater than zero.";
+    } else {
+      for (const line of v.items) {
+        const lineErrors: DocumentFieldErrors["lines"][string] = {};
+        if (!line.productId) lineErrors.productId = "Select a product.";
+        if (!(Number(line.quantity) > 0)) lineErrors.quantity = "Quantity must be at least 1.";
+        if (!(Number(line.unitPrice) > 0)) lineErrors.unitPrice = "Price must be greater than zero.";
+        if (Object.values(lineErrors).some(Boolean)) errors.lines[line.key] = lineErrors;
+      }
+    }
+    if (Number(v.discount) < 0) errors.discount = "Discount cannot be negative.";
+    if (Number(v.paidAmount) < 0) errors.paidAmount = "Amount cannot be negative.";
+    return errors;
+  }
+
   function submitForm() {
     const items = values.items
       .filter((line) => line.productId)
@@ -281,25 +324,12 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
         unitPrice: Number(line.unitPrice) || 0,
       }));
 
-    if (config.partyRequired && !values.partyId) {
-      setFormError(`Select a ${config.partyLabel.toLowerCase()}.`);
-      return;
-    }
-    if (!descriptionOnlyMode && items.length === 0) {
-      setFormError(
-        config.allowDescriptionOnly
-          ? "Add at least one product line, or tick description-only."
-          : "Add at least one product line.",
-      );
-      return;
-    }
-    if (
-      descriptionOnlyMode &&
-      (!(Number(values.descriptionTotal) > 0) || !values.description.trim())
-    ) {
-      setFormError("A description-only sale needs a description and a total amount.");
-      return;
-    }
+    const nextErrors = validateForm(values, descriptionOnlyMode);
+    setFieldErrors(nextErrors);
+    const lineErrors = Object.values(nextErrors.lines).some((line) =>
+      Object.values(line).some(Boolean),
+    );
+    if (Object.values(nextErrors).some(Boolean) || lineErrors) return;
 
     saveMutation.mutate({
       partyId: values.partyId || undefined,
@@ -867,28 +897,33 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field id="doc-desc" label="Description">
                     <input
-                      className={inputClasses}
+                      className={`${inputClasses} ${fieldErrors.description ? invalidInputClasses : ""}`}
                       id="doc-desc"
-                      onChange={(event) =>
-                        setValues((v) => ({ ...v, description: event.target.value }))
-                      }
+                      onChange={(event) => {
+                        setValues((v) => ({ ...v, description: event.target.value }));
+                        setFieldErrors((prev) => ({ ...prev, description: undefined }));
+                      }}
                       placeholder="What was sold?"
-                      required
                       value={values.description}
                     />
+                    <FormFieldError id="doc-desc-error" message={fieldError(fieldErrors.description)} />
                   </Field>
                   <Field id="doc-desc-total" label="Total selling amount">
                     <input
-                      className={inputClasses}
+                      className={`${inputClasses} ${fieldErrors.descriptionTotal ? invalidInputClasses : ""}`}
                       id="doc-desc-total"
                       min="0.01"
-                      onChange={(event) =>
-                        setValues((v) => ({ ...v, descriptionTotal: event.target.value }))
-                      }
-                      required
+                      onChange={(event) => {
+                        setValues((v) => ({ ...v, descriptionTotal: event.target.value }));
+                        setFieldErrors((prev) => ({ ...prev, descriptionTotal: undefined }));
+                      }}
                       step="0.01"
                       type="number"
                       value={values.descriptionTotal}
+                    />
+                    <FormFieldError
+                      id="doc-desc-total-error"
+                      message={fieldError(fieldErrors.descriptionTotal)}
                     />
                   </Field>
                 </div>

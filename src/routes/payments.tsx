@@ -5,7 +5,10 @@ import { useState } from "react";
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { ModuleListPage } from "@/components/workspace/module-list-page";
 import {
+  fieldError,
   Field,
+  FormFieldError,
+  invalidInputClasses,
   RecordFormDialog,
   SelectInput,
   TextInput,
@@ -48,6 +51,26 @@ export const Route = createFileRoute("/payments")({
 
 const methods = ["Bank transfer", "Card", "Cash", "Cheque"] as const;
 
+type PaymentValues = {
+  partyType: PaymentCreateRequest["partyType"];
+  partyId: string;
+  paymentDate: string;
+  method: PaymentCreateRequest["method"];
+  amount: string;
+};
+
+type PaymentErrors = Partial<Record<keyof PaymentValues, string>>;
+
+function validatePayment(values: PaymentValues): PaymentErrors {
+  const errors: PaymentErrors = {};
+  if (!values.partyId) errors.partyId = `Choose a ${values.partyType.toLowerCase()}.`;
+  if (!values.paymentDate) errors.paymentDate = "Payment date is required.";
+  else if (values.paymentDate > new Date().toISOString().slice(0, 10))
+    errors.paymentDate = "Payment date cannot be in the future.";
+  if (!(Number(values.amount) > 0)) errors.amount = "Amount must be greater than zero.";
+  return errors;
+}
+
 function PaymentsRoute() {
   const queryClient = useQueryClient();
   const [listParams] = useState<ListParams>({});
@@ -72,6 +95,7 @@ function PaymentsRoute() {
     method: "Bank transfer" as PaymentCreateRequest["method"],
     amount: "",
   });
+  const [errors, setErrors] = useState<PaymentErrors>({});
 
   const record = useMutation({
     mutationFn: (request: PaymentCreateRequest) => paymentService.create(request),
@@ -92,21 +116,31 @@ function PaymentsRoute() {
       method: "Bank transfer",
       amount: "",
     });
+    setErrors({});
     setFormOpen(true);
   }
 
-  function bind<K extends "partyId" | "paymentDate" | "amount">(key: K) {
+  function bind<K extends "partyId" | "paymentDate" | "amount" | "method" | "partyType">(key: K) {
     return {
-      value: values[key],
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-        setValues((previous) => ({ ...previous, [key]: event.target.value })),
+      value: values[key] as string,
+      className: errors[key] ? invalidInputClasses : undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const next = event.target.value;
+        setValues((previous) => {
+          const updated = { ...previous, [key]: next };
+          setErrors((prev) => ({ ...prev, [key]: validatePayment(updated)[key] }));
+          return updated;
+        });
+      },
     };
   }
 
   const parties = values.partyType === "Customer" ? customers.items : vendors.items;
 
   function submit() {
-    if (!values.partyId) return;
+    const nextErrors = validatePayment(values);
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
     record.mutate({
       partyId: values.partyId,
       partyType: values.partyType,
@@ -141,7 +175,13 @@ function PaymentsRoute() {
       <RecordFormDialog
         description="Record money received from a customer or paid to a vendor."
         error={record.error?.message ?? null}
-        onOpenChange={setFormOpen}
+        onOpenChange={(open) => {
+          setFormOpen(open);
+          if (!open) {
+            record.reset();
+            setErrors({});
+          }
+        }}
         onSubmit={submit}
         open={formOpen}
         pending={record.isPending}
@@ -174,9 +214,11 @@ function PaymentsRoute() {
               </option>
             ))}
           </SelectInput>
+          <FormFieldError id="payment-party-error" message={fieldError(errors.partyId)} />
         </Field>
         <Field id="payment-date" label="Payment date">
           <TextInput id="payment-date" type="date" {...bind("paymentDate")} />
+          <FormFieldError id="payment-date-error" message={fieldError(errors.paymentDate)} />
         </Field>
         <Field id="payment-method" label="Method">
           <SelectInput id="payment-method" {...bind("method")}>
@@ -189,6 +231,7 @@ function PaymentsRoute() {
         </Field>
         <Field id="payment-amount" label="Amount">
           <TextInput id="payment-amount" min="0.01" step="0.01" type="number" {...bind("amount")} />
+          <FormFieldError id="payment-amount-error" message={fieldError(errors.amount)} />
         </Field>
       </RecordFormDialog>
     </>

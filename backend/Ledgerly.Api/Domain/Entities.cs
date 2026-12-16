@@ -5,9 +5,9 @@ public class Party
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Kind { get; set; } = "Customer";
     public string Name { get; set; } = "";
-    public string Company { get; set; } = "";
-    public string Email { get; set; } = "";
-    public string Phone { get; set; } = "";
+    public string? Company { get; set; }
+    public string? Email { get; set; }
+    public string? Phone { get; set; }
     public string Status { get; set; } = "Active";
     public decimal OpeningBalance { get; set; }
     public DateOnly LastActivityAt { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);

@@ -107,3 +107,18 @@ export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
 export function SelectInput(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`${inputClasses} ${props.className ?? ""}`} />;
 }
+
+export function fieldError(message: string | undefined): string | undefined {
+  return message && message.trim() ? message : undefined;
+}
+
+export function FormFieldError({ id, message }: { id: string; message: string | undefined }) {
+  if (!message) return null;
+  return (
+    <p className="mt-1 text-[11px] font-medium text-destructive" id={id} role="alert">
+      {message}
+    </p>
+  );
+}
+
+export const invalidInputClasses = "border-destructive focus:border-destructive focus:ring-destructive/25";

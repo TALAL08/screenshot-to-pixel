@@ -13,7 +13,7 @@ public abstract class PartiesController(WorkspaceService service) : ControllerBa
     public async Task<object> List([FromQuery] ListQuery q)
     {
         var query = service.Parties(Kind).AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(x => x.Name.Contains(q.Search) || x.Company.Contains(q.Search));
+        if (!string.IsNullOrWhiteSpace(q.Search)) query = query.Where(x => x.Name.Contains(q.Search) || (x.Company != null && x.Company.Contains(q.Search)));
         if (!string.IsNullOrEmpty(q.Status)) query = query.Where(x => x.Status == q.Status);
         var ordered = q.SortOrder == "desc" ? query.OrderByDescending(x => x.Name).ThenBy(x => x.Id) : query.OrderBy(x => x.Name).ThenBy(x => x.Id);
         var page = await WorkspaceService.Page(ordered, q); var rows = new List<object>();

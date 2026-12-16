@@ -6,7 +6,10 @@ import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-s
 import { DeleteRecordDialog, useDeleteRecord } from "@/components/workspace/delete-record-dialog";
 import { ModuleListPage } from "@/components/workspace/module-list-page";
 import {
+  fieldError,
   Field,
+  FormFieldError,
+  invalidInputClasses,
   RecordFormDialog,
   SelectInput,
   TextInput,
@@ -40,16 +43,40 @@ type CustomerFormValues = Omit<CustomerCreateRequest, "balanceDue"> & {
   lastOrderAt: string;
 };
 
+const emptyValues: CustomerFormValues = {
+  name: "",
+  company: "",
+  email: "",
+  phone: "",
+  status: "Active",
+  balanceDue: "0",
+  lastOrderAt: "",
+};
+
 function toValues(customer?: CustomerDto): CustomerFormValues {
+  if (!customer) return emptyValues;
   return {
-    name: customer?.name ?? "",
-    company: customer?.company ?? "",
-    email: customer?.email ?? "",
-    phone: customer?.phone ?? "",
-    status: customer?.status ?? "Active",
-    balanceDue: customer ? String(customer.balanceDue) : "0",
-    lastOrderAt: customer?.lastOrderAt ?? "",
+    name: customer.name,
+    company: customer.company ?? "",
+    email: customer.email ?? "",
+    phone: customer.phone ?? "",
+    status: customer.status,
+    balanceDue: String(customer.balanceDue),
+    lastOrderAt: customer.lastOrderAt ?? "",
   };
+}
+
+type CustomerErrors = Partial<Record<keyof CustomerFormValues, string>>;
+
+function validateCustomer(values: CustomerFormValues): CustomerErrors {
+  const errors: CustomerErrors = {};
+  if (!values.name.trim()) errors.name = "Name is required.";
+  if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
+    errors.email = "Enter a valid email address or leave it empty.";
+  if (values.phone.trim() && !/^[+\d][\d\s\-()]{4,}$/.test(values.phone.trim()))
+    errors.phone = "Enter a valid phone number or leave it empty.";
+  if (!(Number(values.balanceDue) >= 0)) errors.balanceDue = "Balance must be zero or more.";
+  return errors;
 }
 
 function CustomersRoute() {
@@ -63,6 +90,7 @@ function CustomersRoute() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CustomerDto | undefined>(undefined);
   const [values, setValues] = useState<CustomerFormValues>(() => toValues());
+  const [errors, setErrors] = useState<CustomerErrors>({});
   const deleteState = useDeleteRecord();
 
   const save = useMutation({
@@ -84,7 +112,8 @@ function CustomersRoute() {
 
   function openAdd() {
     setEditing(undefined);
-    setValues(toValues());
+    setValues(emptyValues);
+    setErrors({});
     setFormOpen(true);
   }
 
@@ -93,23 +122,34 @@ function CustomersRoute() {
     if (!customer) return;
     setEditing(customer);
     setValues(toValues(customer));
+    setErrors({});
     setFormOpen(true);
   }
 
   function bind<K extends keyof CustomerFormValues>(key: K) {
     return {
       value: values[key] as string,
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-        setValues((previous) => ({ ...previous, [key]: event.target.value })),
+      className: errors[key] ? invalidInputClasses : undefined,
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const next = event.target.value;
+        setValues((previous) => {
+          const updated = { ...previous, [key]: next };
+          if (errors[key]) setErrors((prev) => ({ ...prev, [key]: validateCustomer(updated)[key] }));
+          return updated;
+        });
+      },
     };
   }
 
   function submit() {
+    const nextErrors = validateCustomer(values);
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
     const request: CustomerCreateRequest = {
       name: values.name.trim(),
-      company: values.company.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
+      company: values.company.trim() || null,
+      email: values.email.trim() || null,
+      phone: values.phone.trim() || null,
       status: values.status,
       balanceDue: Number(values.balanceDue) || 0,
       lastOrderAt: values.lastOrderAt || "",
@@ -132,7 +172,7 @@ function CustomersRoute() {
             id: customer.id,
             primary: customer.company || customer.name,
             secondary: customer.name,
-            reference: customer.email,
+            reference: customer.email ?? "—",
             activity: customer.lastOrderAt
               ? `Last order ${formatShortDate(customer.lastOrderAt)}`
               : "No orders yet",
@@ -152,7 +192,10 @@ function CustomersRoute() {
         error={save.error?.message ?? null}
         onOpenChange={(open) => {
           setFormOpen(open);
-          if (!open) save.reset();
+          if (!open) {
+            save.reset();
+            setErrors({});
+          }
         }}
         onSubmit={submit}
         open={formOpen}
@@ -163,20 +206,23 @@ function CustomersRoute() {
       >
         <Field hint="The person you deal with." id="customer-name" label="Name">
           <TextInput id="customer-name" placeholder="Jordan Lee" {...bind("name")} />
+          <FormFieldError id="customer-name-error" message={fieldError(errors.name)} />
         </Field>
-        <Field hint="Shown as the record title on the list." id="customer-company" label="Company">
+        <Field hint="Optional. Shown as the record title on the list." id="customer-company" label="Company">
           <TextInput id="customer-company" placeholder="Amara Foods" {...bind("company")} />
         </Field>
-        <Field id="customer-email" label="Email">
+        <Field hint="Optional." id="customer-email" label="Email">
           <TextInput
             id="customer-email"
             placeholder="jordan@amara.example"
             type="email"
             {...bind("email")}
           />
+          <FormFieldError id="customer-email-error" message={fieldError(errors.email)} />
         </Field>
-        <Field id="customer-phone" label="Phone">
+        <Field hint="Optional." id="customer-phone" label="Phone">
           <TextInput id="customer-phone" placeholder="+92 300 123 4567" {...bind("phone")} />
+          <FormFieldError id="customer-phone-error" message={fieldError(errors.phone)} />
         </Field>
         <Field id="customer-status" label="Status">
           <SelectInput id="customer-status" {...bind("status")}>
@@ -192,6 +238,7 @@ function CustomersRoute() {
             type="number"
             {...bind("balanceDue")}
           />
+          <FormFieldError id="customer-balance-error" message={fieldError(errors.balanceDue)} />
         </Field>
         <Field hint="Optional." id="customer-last-order" label="Last order date">
           <TextInput id="customer-last-order" type="date" {...bind("lastOrderAt")} />
