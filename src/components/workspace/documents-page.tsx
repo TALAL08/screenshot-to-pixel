@@ -816,9 +816,12 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                   label={config.partyLabel}
                 >
                   <select
-                    className={inputClasses}
+                    className={`${inputClasses} ${fieldErrors.partyId ? invalidInputClasses : ""}`}
                     id="doc-party"
-                    onChange={(event) => setValues((v) => ({ ...v, partyId: event.target.value }))}
+                    onChange={(event) => {
+                      setValues((v) => ({ ...v, partyId: event.target.value }));
+                      setFieldErrors((prev) => ({ ...prev, partyId: undefined }));
+                    }}
                     value={values.partyId}
                   >
                     <option value="">
@@ -832,6 +835,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       </option>
                     ))}
                   </select>
+                  <FormFieldError id="doc-party-error" message={fieldError(fieldErrors.partyId)} />
                 </Field>
                 <Field id="doc-method" label="Payment method">
                   <select
@@ -935,7 +939,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       <div className="col-span-4">
                         <select
                           aria-label={`Product for line ${index + 1}`}
-                          className={inputClasses}
+                          className={`${inputClasses} ${fieldErrors.lines[line.key]?.productId ? invalidInputClasses : ""}`}
                           onChange={(event) => {
                             const productId = event.target.value;
                             const product = (productsQuery.data ?? []).find(
@@ -956,6 +960,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                                   : item,
                               ),
                             }));
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], productId: undefined } },
+                            }));
                           }}
                           value={line.productId}
                         >
@@ -966,13 +974,17 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                             </option>
                           ))}
                         </select>
+                        <FormFieldError
+                          id={`doc-line-product-${index + 1}-error`}
+                          message={fieldError(fieldErrors.lines[line.key]?.productId)}
+                        />
                       </div>
                       <div className="col-span-2">
                         <input
                           aria-label={`Quantity for line ${index + 1}`}
-                          className={inputClasses}
+                          className={`${inputClasses} ${fieldErrors.lines[line.key]?.quantity ? invalidInputClasses : ""}`}
                           min="1"
-                          onChange={(event) =>
+                          onChange={(event) => {
                             setValues((v) => ({
                               ...v,
                               items: v.items.map((item) =>
@@ -980,11 +992,19 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                                   ? { ...item, quantity: event.target.value }
                                   : item,
                               ),
-                            }))
-                          }
+                            }));
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], quantity: undefined } },
+                            }));
+                          }}
                           placeholder="Qty"
                           type="number"
                           value={line.quantity}
+                        />
+                        <FormFieldError
+                          id={`doc-line-qty-${index + 1}-error`}
+                          message={fieldError(fieldErrors.lines[line.key]?.quantity)}
                         />
                       </div>
                       <div className="col-span-2">
@@ -1011,9 +1031,9 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       <div className="col-span-2">
                         <input
                           aria-label={`Price for line ${index + 1}`}
-                          className={inputClasses}
+                          className={`${inputClasses} ${fieldErrors.lines[line.key]?.unitPrice ? invalidInputClasses : ""}`}
                           min="0"
-                          onChange={(event) =>
+                          onChange={(event) => {
                             setValues((v) => ({
                               ...v,
                               items: v.items.map((item) =>
@@ -1021,12 +1041,20 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                                   ? { ...item, unitPrice: event.target.value }
                                   : item,
                               ),
-                            }))
-                          }
+                            }));
+                            setFieldErrors((prev) => ({
+                              ...prev,
+                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], unitPrice: undefined } },
+                            }));
+                          }}
                           placeholder="Price"
                           step="0.01"
                           type="number"
                           value={line.unitPrice}
+                        />
+                        <FormFieldError
+                          id={`doc-line-price-${index + 1}-error`}
+                          message={fieldError(fieldErrors.lines[line.key]?.unitPrice)}
                         />
                       </div>
                       <div className="col-span-2 flex items-center justify-end gap-2 pb-2">
@@ -1062,14 +1090,18 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field hint="Optional." id="doc-discount" label="Discount">
                   <input
-                    className={inputClasses}
+                    className={`${inputClasses} ${fieldErrors.discount ? invalidInputClasses : ""}`}
                     id="doc-discount"
                     min="0"
-                    onChange={(event) => setValues((v) => ({ ...v, discount: event.target.value }))}
+                    onChange={(event) => {
+                      setValues((v) => ({ ...v, discount: event.target.value }));
+                      setFieldErrors((prev) => ({ ...prev, discount: undefined }));
+                    }}
                     step="0.01"
                     type="number"
                     value={values.discount}
                   />
+                  <FormFieldError id="doc-discount-error" message={fieldError(fieldErrors.discount)} />
                 </Field>
                 <Field
                   hint="Optional — supports partial payment."
@@ -1077,15 +1109,20 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                   label={config.moduleKey === "sales" ? "Amount received" : "Amount paid"}
                 >
                   <input
-                    className={inputClasses}
+                    className={`${inputClasses} ${fieldErrors.paidAmount ? invalidInputClasses : ""}`}
                     id="doc-paid"
                     min="0"
-                    onChange={(event) =>
-                      setValues((v) => ({ ...v, paidAmount: event.target.value }))
-                    }
+                    onChange={(event) => {
+                      setValues((v) => ({ ...v, paidAmount: event.target.value }));
+                      setFieldErrors((prev) => ({ ...prev, paidAmount: undefined }));
+                    }}
                     step="0.01"
                     type="number"
                     value={values.paidAmount}
+                  />
+                  <FormFieldError
+                    id="doc-paid-error"
+                    message={fieldError(fieldErrors.paidAmount)}
                   />
                 </Field>
                 <div className="rounded-xl bg-muted/50 p-3 text-xs">

@@ -38,19 +38,20 @@ export const Route = createFileRoute("/vendors")({
   component: VendorsRoute,
 });
 
-type VendorFormValues = Omit<VendorCreateRequest, "balanceDue"> & {
+type VendorFormValues = {
+  name: string;
+  company: string;
+  phone: string;
+  status: "Active" | "Inactive";
   balanceDue: string;
-  lastPurchaseAt: string;
 };
 
 const emptyValues: VendorFormValues = {
   name: "",
   company: "",
-  email: "",
   phone: "",
   status: "Active",
   balanceDue: "0",
-  lastPurchaseAt: "",
 };
 
 function toValues(vendor?: VendorDto): VendorFormValues {
@@ -58,11 +59,9 @@ function toValues(vendor?: VendorDto): VendorFormValues {
   return {
     name: vendor.name,
     company: vendor.company ?? "",
-    email: vendor.email ?? "",
     phone: vendor.phone ?? "",
     status: vendor.status,
     balanceDue: String(vendor.balanceDue),
-    lastPurchaseAt: vendor.lastPurchaseAt ?? "",
   };
 }
 
@@ -71,8 +70,6 @@ type VendorErrors = Partial<Record<keyof VendorFormValues, string>>;
 function validateVendor(values: VendorFormValues): VendorErrors {
   const errors: VendorErrors = {};
   if (!values.name.trim()) errors.name = "Name is required.";
-  if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-    errors.email = "Enter a valid email address or leave it empty.";
   if (values.phone.trim() && !/^[+\d][\d\s\-()]{4,}$/.test(values.phone.trim()))
     errors.phone = "Enter a valid phone number or leave it empty.";
   if (!(Number(values.balanceDue) >= 0)) errors.balanceDue = "Balance must be zero or more.";
@@ -148,11 +145,11 @@ function VendorsRoute() {
     const request: VendorCreateRequest = {
       name: values.name.trim(),
       company: values.company.trim() || null,
-      email: values.email.trim() || null,
+      email: null,
       phone: values.phone.trim() || null,
       status: values.status,
       balanceDue: Number(values.balanceDue) || 0,
-      lastPurchaseAt: values.lastPurchaseAt || "",
+      lastPurchaseAt: "",
     };
     save.mutate(request);
   }
@@ -172,7 +169,7 @@ function VendorsRoute() {
             id: vendor.id,
             primary: vendor.company || vendor.name,
             secondary: vendor.name,
-            reference: vendor.email ?? "—",
+            reference: vendor.phone ?? "—",
             activity: vendor.lastPurchaseAt
               ? `Last purchase ${formatShortDate(vendor.lastPurchaseAt)}`
               : "No purchases yet",
@@ -211,15 +208,6 @@ function VendorsRoute() {
         <Field hint="Optional. Shown as the record title on the list." id="vendor-company" label="Company">
           <TextInput id="vendor-company" placeholder="Grain & Co." {...bind("company")} />
         </Field>
-        <Field hint="Optional." id="vendor-email" label="Email">
-          <TextInput
-            id="vendor-email"
-            placeholder="leila@grainco.example"
-            type="email"
-            {...bind("email")}
-          />
-          <FormFieldError id="vendor-email-error" message={fieldError(errors.email)} />
-        </Field>
         <Field hint="Optional." id="vendor-phone" label="Phone">
           <TextInput id="vendor-phone" placeholder="+92 301 456 1001" {...bind("phone")} />
           <FormFieldError id="vendor-phone-error" message={fieldError(errors.phone)} />
@@ -239,9 +227,6 @@ function VendorsRoute() {
             {...bind("balanceDue")}
           />
           <FormFieldError id="vendor-balance-error" message={fieldError(errors.balanceDue)} />
-        </Field>
-        <Field hint="Optional." id="vendor-last-purchase" label="Last purchase date">
-          <TextInput id="vendor-last-purchase" type="date" {...bind("lastPurchaseAt")} />
         </Field>
       </RecordFormDialog>
 

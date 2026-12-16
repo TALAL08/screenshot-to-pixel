@@ -35,7 +35,7 @@ export function RecordFormDialog({
 }: RecordFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-[17px] tracking-[-0.02em]">{title}</DialogTitle>
           <DialogDescription className="text-xs leading-5">{description}</DialogDescription>
@@ -56,7 +56,7 @@ export function RecordFormDialog({
           }}
         >
           {children}
-          <DialogFooter className="gap-2 pt-2">
+          <DialogFooter className="sticky bottom-0 gap-2 bg-background pt-2">
             <button
               className="inline-flex h-10 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-medium shadow-sm transition hover:bg-muted"
               onClick={() => onOpenChange(false)}

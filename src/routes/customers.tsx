@@ -38,19 +38,20 @@ export const Route = createFileRoute("/customers")({
   component: CustomersRoute,
 });
 
-type CustomerFormValues = Omit<CustomerCreateRequest, "balanceDue"> & {
+type CustomerFormValues = {
+  name: string;
+  company: string;
+  phone: string;
+  status: "Active" | "Inactive";
   balanceDue: string;
-  lastOrderAt: string;
 };
 
 const emptyValues: CustomerFormValues = {
   name: "",
   company: "",
-  email: "",
   phone: "",
   status: "Active",
   balanceDue: "0",
-  lastOrderAt: "",
 };
 
 function toValues(customer?: CustomerDto): CustomerFormValues {
@@ -58,11 +59,9 @@ function toValues(customer?: CustomerDto): CustomerFormValues {
   return {
     name: customer.name,
     company: customer.company ?? "",
-    email: customer.email ?? "",
     phone: customer.phone ?? "",
     status: customer.status,
     balanceDue: String(customer.balanceDue),
-    lastOrderAt: customer.lastOrderAt ?? "",
   };
 }
 
@@ -71,8 +70,6 @@ type CustomerErrors = Partial<Record<keyof CustomerFormValues, string>>;
 function validateCustomer(values: CustomerFormValues): CustomerErrors {
   const errors: CustomerErrors = {};
   if (!values.name.trim()) errors.name = "Name is required.";
-  if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
-    errors.email = "Enter a valid email address or leave it empty.";
   if (values.phone.trim() && !/^[+\d][\d\s\-()]{4,}$/.test(values.phone.trim()))
     errors.phone = "Enter a valid phone number or leave it empty.";
   if (!(Number(values.balanceDue) >= 0)) errors.balanceDue = "Balance must be zero or more.";
@@ -148,11 +145,11 @@ function CustomersRoute() {
     const request: CustomerCreateRequest = {
       name: values.name.trim(),
       company: values.company.trim() || null,
-      email: values.email.trim() || null,
+      email: null,
       phone: values.phone.trim() || null,
       status: values.status,
       balanceDue: Number(values.balanceDue) || 0,
-      lastOrderAt: values.lastOrderAt || "",
+      lastOrderAt: "",
     };
     save.mutate(request);
   }
@@ -172,7 +169,7 @@ function CustomersRoute() {
             id: customer.id,
             primary: customer.company || customer.name,
             secondary: customer.name,
-            reference: customer.email ?? "—",
+            reference: customer.phone ?? "—",
             activity: customer.lastOrderAt
               ? `Last order ${formatShortDate(customer.lastOrderAt)}`
               : "No orders yet",
@@ -211,15 +208,6 @@ function CustomersRoute() {
         <Field hint="Optional. Shown as the record title on the list." id="customer-company" label="Company">
           <TextInput id="customer-company" placeholder="Amara Foods" {...bind("company")} />
         </Field>
-        <Field hint="Optional." id="customer-email" label="Email">
-          <TextInput
-            id="customer-email"
-            placeholder="jordan@amara.example"
-            type="email"
-            {...bind("email")}
-          />
-          <FormFieldError id="customer-email-error" message={fieldError(errors.email)} />
-        </Field>
         <Field hint="Optional." id="customer-phone" label="Phone">
           <TextInput id="customer-phone" placeholder="+92 300 123 4567" {...bind("phone")} />
           <FormFieldError id="customer-phone-error" message={fieldError(errors.phone)} />
@@ -239,9 +227,6 @@ function CustomersRoute() {
             {...bind("balanceDue")}
           />
           <FormFieldError id="customer-balance-error" message={fieldError(errors.balanceDue)} />
-        </Field>
-        <Field hint="Optional." id="customer-last-order" label="Last order date">
-          <TextInput id="customer-last-order" type="date" {...bind("lastOrderAt")} />
         </Field>
       </RecordFormDialog>
 
