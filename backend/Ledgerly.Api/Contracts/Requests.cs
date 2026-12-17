@@ -5,9 +5,8 @@ public record LoginRequest([Required, EmailAddress] string Email, [Required] str
 public record RefreshRequest([Required] string RefreshToken);
 public record PartyRequest(
  [Required, StringLength(200)] string Name, [StringLength(200)] string? Company,
- [EmailAddress, StringLength(200)] string? Email, [StringLength(50)] string? Phone,
- [Required, RegularExpression("Active|Inactive")] string Status, [Range(0, 1000000000000d)] decimal BalanceDue,
- DateOnly? LastOrderAt, DateOnly? LastPurchaseAt);
+ [StringLength(50)] string? Phone,
+ [Required, RegularExpression("Active|Inactive")] string Status, [Range(0, 1000000000000d)] decimal BalanceDue);
 public record ProductRequest([Required, StringLength(200)] string Name,
  [Required, StringLength(100)] string Sku, [StringLength(200)] string Category,
  [Range(0, int.MaxValue)] int StockQuantity, [Range(0, int.MaxValue)] int ReorderLevel,

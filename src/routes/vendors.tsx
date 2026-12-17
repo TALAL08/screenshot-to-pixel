@@ -145,11 +145,9 @@ function VendorsRoute() {
     const request: VendorCreateRequest = {
       name: values.name.trim(),
       company: values.company.trim() || null,
-      email: null,
       phone: values.phone.trim() || null,
       status: values.status,
       balanceDue: Number(values.balanceDue) || 0,
-      lastPurchaseAt: "",
     };
     save.mutate(request);
   }
@@ -170,8 +168,8 @@ function VendorsRoute() {
             primary: vendor.company || vendor.name,
             secondary: vendor.name,
             reference: vendor.phone ?? "—",
-            activity: vendor.lastPurchaseAt
-              ? `Last purchase ${formatShortDate(vendor.lastPurchaseAt)}`
+            activity: vendor.lastActivityAt
+              ? `Last purchase ${formatShortDate(vendor.lastActivityAt)}`
               : "No purchases yet",
             status: vendor.status,
             amount: vendor.balanceDue,
@@ -205,7 +203,11 @@ function VendorsRoute() {
           <TextInput id="vendor-name" placeholder="Leila Rahman" {...bind("name")} />
           <FormFieldError id="vendor-name-error" message={fieldError(errors.name)} />
         </Field>
-        <Field hint="Optional. Shown as the record title on the list." id="vendor-company" label="Company">
+        <Field
+          hint="Optional. Shown as the record title on the list."
+          id="vendor-company"
+          label="Company"
+        >
           <TextInput id="vendor-company" placeholder="Grain & Co." {...bind("company")} />
         </Field>
         <Field hint="Optional." id="vendor-phone" label="Phone">

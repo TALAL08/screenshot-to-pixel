@@ -52,7 +52,8 @@ function validateProduct(values: ProductFormValues): ProductErrors {
   if (!values.name.trim()) errors.name = "Name is required.";
   if (!values.sku.trim()) errors.sku = "SKU is required.";
   if (!(Number(values.stockQuantity) >= 0)) errors.stockQuantity = "Stock cannot be negative.";
-  if (!(Number(values.reorderLevel) >= 0)) errors.reorderLevel = "Reorder level cannot be negative.";
+  if (!(Number(values.reorderLevel) >= 0))
+    errors.reorderLevel = "Reorder level cannot be negative.";
   if (!(Number(values.unitPrice) > 0)) errors.unitPrice = "Unit price must be greater than zero.";
   return errors;
 }

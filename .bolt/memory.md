@@ -5,7 +5,7 @@
 - ERP-style business workspace (Overview, Sales, Purchases, Customers, Vendors, Products, Payments, Reports, Activity log, Settings) built on Vite + React.
 - Data comes from an external ASP.NET Core API authenticated per owner; no dummy/sample data anywhere by explicit user requirement.
 - Audience: authenticated business users/owners managing their own records via the live API.
-- Sales and Purchase Orders now have full Create/Update/View/Soft-Delete end to end (frontend complete, all tests/build/lint pass).
+- Sales and Purchase Orders have full Create/Update/View/Soft-Delete end to end.
 
 ## Brand personality & voice
 
@@ -26,11 +26,13 @@
 - All routes require an authenticated session; unauthenticated visitors redirect to `/login`, signed-in users on `/login` redirect to the workspace. Post-login returns to the originally requested page (default Overview).
 - Auth token in browser storage via a shared session helper (single source of truth); auto-renewed before expiry.
 - API base URL via `VITE_API_BASE_URL`; API must run with an owner account (no fallback data).
-- SSR disabled app-wide (`ssr: false`) to avoid a TanStack Router auth `beforeLoad` redirect vs hydration race (issue #7947) in the installed router versions (1.170.42); workaround chosen over pinning. Route tree is generated (file-based routing).
+- SSR disabled app-wide (`ssr: false`) to avoid a TanStack Router auth `beforeLoad` redirect vs hydration race (issue #7947) in installed router versions (1.170.42); workaround chosen over pinning. Route tree is generated (file-based routing).
 - Financial records are never permanently deleted — soft delete only, marked "Deleted", kept for history/audit.
 - Payment status supports full, partial, and unpaid transactions; edits and deletes must recalculate party balances/ledgers correctly.
 - Customer/vendor balances, ledgers, stock, and audit log are updated server-side by the ASP.NET Core API on every create, edit, payment, or delete — frontend does not duplicate these mutations.
-- Layering: frontend components are kept separate from API services so the backend can be swapped later; service list query parameter names match the backend contract.
+- Layering: frontend components kept separate from API services so the backend can be swapped later; service list query parameter names match the backend contract.
+- Customer/Vendor create/update contract trimmed: no email, no manual last-order/last-purchase date. Frontend payloads send only name, company, phone, status, balance due; backend request DTO no longer accepts email or the date fields, and the response DTO drops email. Last-activity date is fully server-managed (stamped on create, bumped on sale/purchase); frontend reads `lastActivityAt`, backend response unified to that name. List rows show phone where email used to be.
+- Backend contract changes require a rebuild/restart of the ASP.NET Core API on the user's side to take effect.
 
 ## Open questions & assumptions
 
@@ -39,3 +41,4 @@
 - No password reset or account creation flow in the frontend; assumed handled elsewhere.
 - If SSR is re-enabled, the redirect-vs-hydration race must be re-addressed.
 - Live end-to-end click-through (sale create → payment → print) against the running API has not been manually verified.
+- Email tracking for customers/vendors removed by user decision; if email is needed later (e.g., invoicing), the contract must be re-added on both sides.

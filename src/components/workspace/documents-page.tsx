@@ -305,7 +305,8 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
         const lineErrors: DocumentFieldErrors["lines"][string] = {};
         if (!line.productId) lineErrors.productId = "Select a product.";
         if (!(Number(line.quantity) > 0)) lineErrors.quantity = "Quantity must be at least 1.";
-        if (!(Number(line.unitPrice) > 0)) lineErrors.unitPrice = "Price must be greater than zero.";
+        if (!(Number(line.unitPrice) > 0))
+          lineErrors.unitPrice = "Price must be greater than zero.";
         if (Object.values(lineErrors).some(Boolean)) errors.lines[line.key] = lineErrors;
       }
     }
@@ -910,7 +911,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       placeholder="What was sold?"
                       value={values.description}
                     />
-                    <FormFieldError id="doc-desc-error" message={fieldError(fieldErrors.description)} />
+                    <FormFieldError
+                      id="doc-desc-error"
+                      message={fieldError(fieldErrors.description)}
+                    />
                   </Field>
                   <Field id="doc-desc-total" label="Total selling amount">
                     <input
@@ -962,7 +966,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                             }));
                             setFieldErrors((prev) => ({
                               ...prev,
-                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], productId: undefined } },
+                              lines: {
+                                ...prev.lines,
+                                [line.key]: { ...prev.lines[line.key], productId: undefined },
+                              },
                             }));
                           }}
                           value={line.productId}
@@ -995,7 +1002,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                             }));
                             setFieldErrors((prev) => ({
                               ...prev,
-                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], quantity: undefined } },
+                              lines: {
+                                ...prev.lines,
+                                [line.key]: { ...prev.lines[line.key], quantity: undefined },
+                              },
                             }));
                           }}
                           placeholder="Qty"
@@ -1044,7 +1054,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                             }));
                             setFieldErrors((prev) => ({
                               ...prev,
-                              lines: { ...prev.lines, [line.key]: { ...prev.lines[line.key], unitPrice: undefined } },
+                              lines: {
+                                ...prev.lines,
+                                [line.key]: { ...prev.lines[line.key], unitPrice: undefined },
+                              },
                             }));
                           }}
                           placeholder="Price"
@@ -1101,7 +1114,10 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                     type="number"
                     value={values.discount}
                   />
-                  <FormFieldError id="doc-discount-error" message={fieldError(fieldErrors.discount)} />
+                  <FormFieldError
+                    id="doc-discount-error"
+                    message={fieldError(fieldErrors.discount)}
+                  />
                 </Field>
                 <Field
                   hint="Optional — supports partial payment."

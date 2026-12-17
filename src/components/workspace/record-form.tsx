@@ -121,4 +121,5 @@ export function FormFieldError({ id, message }: { id: string; message: string | 
   );
 }
 
-export const invalidInputClasses = "border-destructive focus:border-destructive focus:ring-destructive/25";
+export const invalidInputClasses =
+  "border-destructive focus:border-destructive focus:ring-destructive/25";

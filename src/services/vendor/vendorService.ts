@@ -26,8 +26,10 @@ export const vendorService = {
         id: vendor.id,
         primary: vendor.company,
         secondary: vendor.name,
-        reference: vendor.email,
-        activity: `Last purchase ${formatShortDate(vendor.lastPurchaseAt)}`,
+        reference: vendor.phone ?? "—",
+        activity: vendor.lastActivityAt
+          ? `Last purchase ${formatShortDate(vendor.lastActivityAt)}`
+          : "No purchases yet",
         status: vendor.status,
         amount: vendor.balanceDue,
       })),

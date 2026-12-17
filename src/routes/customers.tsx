@@ -131,7 +131,8 @@ function CustomersRoute() {
         const next = event.target.value;
         setValues((previous) => {
           const updated = { ...previous, [key]: next };
-          if (errors[key]) setErrors((prev) => ({ ...prev, [key]: validateCustomer(updated)[key] }));
+          if (errors[key])
+            setErrors((prev) => ({ ...prev, [key]: validateCustomer(updated)[key] }));
           return updated;
         });
       },
@@ -145,11 +146,9 @@ function CustomersRoute() {
     const request: CustomerCreateRequest = {
       name: values.name.trim(),
       company: values.company.trim() || null,
-      email: null,
       phone: values.phone.trim() || null,
       status: values.status,
       balanceDue: Number(values.balanceDue) || 0,
-      lastOrderAt: "",
     };
     save.mutate(request);
   }
@@ -170,8 +169,8 @@ function CustomersRoute() {
             primary: customer.company || customer.name,
             secondary: customer.name,
             reference: customer.phone ?? "—",
-            activity: customer.lastOrderAt
-              ? `Last order ${formatShortDate(customer.lastOrderAt)}`
+            activity: customer.lastActivityAt
+              ? `Last order ${formatShortDate(customer.lastActivityAt)}`
               : "No orders yet",
             status: customer.status,
             amount: customer.balanceDue,
@@ -205,7 +204,11 @@ function CustomersRoute() {
           <TextInput id="customer-name" placeholder="Jordan Lee" {...bind("name")} />
           <FormFieldError id="customer-name-error" message={fieldError(errors.name)} />
         </Field>
-        <Field hint="Optional. Shown as the record title on the list." id="customer-company" label="Company">
+        <Field
+          hint="Optional. Shown as the record title on the list."
+          id="customer-company"
+          label="Company"
+        >
           <TextInput id="customer-company" placeholder="Amara Foods" {...bind("company")} />
         </Field>
         <Field hint="Optional." id="customer-phone" label="Phone">

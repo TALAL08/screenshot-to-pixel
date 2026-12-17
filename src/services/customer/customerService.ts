@@ -26,8 +26,10 @@ export const customerService = {
         id: customer.id,
         primary: customer.company,
         secondary: customer.name,
-        reference: customer.email,
-        activity: `Last order ${formatShortDate(customer.lastOrderAt)}`,
+        reference: customer.phone ?? "—",
+        activity: customer.lastActivityAt
+          ? `Last order ${formatShortDate(customer.lastActivityAt)}`
+          : "No orders yet",
         status: customer.status,
         amount: customer.balanceDue,
       })),

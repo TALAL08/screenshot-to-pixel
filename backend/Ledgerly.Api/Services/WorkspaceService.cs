@@ -17,8 +17,7 @@ public class WorkspaceService(LedgerlyDbContext db)
     public async Task<object> PartyDto(Party p)
     {
         var balance = await Balance(p.Id);
-        return p.Kind == "Customer" ? (object)new { p.Id, p.Name, p.Company, p.Email, p.Phone, p.Status, BalanceDue = balance, LastOrderAt = p.LastActivityAt }
-         : new { p.Id, p.Name, p.Company, p.Email, p.Phone, p.Status, BalanceDue = balance, LastPurchaseAt = p.LastActivityAt };
+        return new { p.Id, p.Name, p.Company, p.Phone, p.Status, BalanceDue = balance, LastActivityAt = p.LastActivityAt };
     }
     public static object ProductDto(Product p) => new { p.Id, p.Name, p.Sku, p.Category, p.StockQuantity, p.ReorderLevel, p.UnitPrice, Status = BusinessRules.StockStatus(p.StockQuantity, p.ReorderLevel) };
     public async Task<Party> GetParty(string kind, Guid id) => await Parties(kind).SingleOrDefaultAsync(x => x.Id == id) ?? throw new BusinessException("Party not found.", 404);
@@ -27,8 +26,8 @@ public class WorkspaceService(LedgerlyDbContext db)
     {
         var p = id is null ? new Party { Kind = kind, OpeningBalance = BusinessRules.Money(r.BalanceDue) } : await GetParty(kind, id.Value);
         if (id is not null && r.BalanceDue != await Balance(p.Id)) throw new BusinessException("Balance is calculated from invoices and payments; it cannot be edited.");
-        p.Name = r.Name.Trim(); p.Company = string.IsNullOrWhiteSpace(r.Company) ? null : r.Company.Trim(); p.Email = string.IsNullOrWhiteSpace(r.Email) ? null : r.Email.Trim(); p.Phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim(); p.Status = r.Status;
-        if (id is null) { p.LastActivityAt = r.LastOrderAt ?? r.LastPurchaseAt ?? DateOnly.FromDateTime(DateTime.UtcNow); db.Parties.Add(p); }
+        p.Name = r.Name.Trim(); p.Company = string.IsNullOrWhiteSpace(r.Company) ? null : r.Company.Trim(); p.Phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim(); p.Status = r.Status;
+        if (id is null) { p.LastActivityAt = DateOnly.FromDateTime(DateTime.UtcNow); db.Parties.Add(p); }
         Audit(id is null ? "Created" : "Updated", kind, p.Id); await db.SaveChangesAsync(); return p;
     }
     public async Task DeleteParty(string kind, Guid id)
