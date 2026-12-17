@@ -7,6 +7,7 @@ import type {
   WorkspacePageData,
 } from "@/types/common.types";
 import type { CustomerCreateRequest, CustomerDto } from "@/types/customer.types";
+import type { LedgerStatementDto } from "@/types/ledger-statement.types";
 import { formatShortDate } from "@/utils/format";
 
 export const customerService = {
@@ -38,6 +39,10 @@ export const customerService = {
 
   getLedger(id: string, params: ListParams = {}): Promise<PaginatedResponse<LedgerEntryDto>> {
     return apiClient.get(endpoints.customers.ledger(id), { params });
+  },
+
+  getStatement(id: string, from: string, to: string): Promise<LedgerStatementDto> {
+    return apiClient.get(endpoints.customers.statement(id), { params: { from, to } });
   },
 
   create(data: CustomerCreateRequest): Promise<CustomerDto> {

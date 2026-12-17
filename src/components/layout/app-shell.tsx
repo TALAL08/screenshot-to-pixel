@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowLeftRight,
   BarChart3,
+  BookOpenCheck,
   ChevronDown,
   CircleUserRound,
   CreditCard,
@@ -41,6 +42,7 @@ const navigationSections = [
     label: "Review",
     items: [
       { label: "Reports", to: "/reports", icon: BarChart3 },
+      { label: "Customer ledger", to: "/reports/customer-ledger", icon: BookOpenCheck },
       { label: "Activity log", to: "/audit-logs", icon: Activity },
     ],
   },

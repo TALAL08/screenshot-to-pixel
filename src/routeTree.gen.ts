@@ -21,6 +21,7 @@ import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as VendorsRouteImport } from './routes/vendors'
+import { Route as ReportsCustomerLedgerRouteImport } from './routes/reports.customer-ledger'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const VendorsRoute = VendorsRouteImport.update({
   path: '/vendors',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsCustomerLedgerRoute = ReportsCustomerLedgerRouteImport.update({
+  id: '/customer-ledger',
+  path: '/customer-ledger',
+  getParentRoute: () => ReportsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -92,10 +98,11 @@ export interface FileRoutesByFullPath {
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
-  '/reports': typeof ReportsRoute
+  '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/vendors': typeof VendorsRoute
+  '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,10 +113,11 @@ export interface FileRoutesByTo {
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
-  '/reports': typeof ReportsRoute
+  '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/vendors': typeof VendorsRoute
+  '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,10 +129,11 @@ export interface FileRoutesById {
   '/payments': typeof PaymentsRoute
   '/products': typeof ProductsRoute
   '/purchases': typeof PurchasesRoute
-  '/reports': typeof ReportsRoute
+  '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
   '/vendors': typeof VendorsRoute
+  '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/vendors'
+    | '/reports/customer-ledger'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/vendors'
+    | '/reports/customer-ledger'
   id:
     | '__root__'
     | '/'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/sales'
     | '/settings'
     | '/vendors'
+    | '/reports/customer-ledger'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,7 +192,7 @@ export interface RootRouteChildren {
   PaymentsRoute: typeof PaymentsRoute
   ProductsRoute: typeof ProductsRoute
   PurchasesRoute: typeof PurchasesRoute
-  ReportsRoute: typeof ReportsRoute
+  ReportsRoute: typeof ReportsRouteWithChildren
   SalesRoute: typeof SalesRoute
   SettingsRoute: typeof SettingsRoute
   VendorsRoute: typeof VendorsRoute
@@ -272,8 +284,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VendorsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports/customer-ledger': {
+      id: '/reports/customer-ledger'
+      path: '/customer-ledger'
+      fullPath: '/reports/customer-ledger'
+      preLoaderRoute: typeof ReportsCustomerLedgerRouteImport
+      parentRoute: typeof ReportsRoute
+    }
   }
 }
+
+interface ReportsRouteChildren {
+  ReportsCustomerLedgerRoute: typeof ReportsCustomerLedgerRoute
+}
+
+const ReportsRouteChildren: ReportsRouteChildren = {
+  ReportsCustomerLedgerRoute: ReportsCustomerLedgerRoute,
+}
+
+const ReportsRouteWithChildren =
+  ReportsRoute._addFileChildren(ReportsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -284,7 +314,7 @@ const rootRouteChildren: RootRouteChildren = {
   PaymentsRoute: PaymentsRoute,
   ProductsRoute: ProductsRoute,
   PurchasesRoute: PurchasesRoute,
-  ReportsRoute: ReportsRoute,
+  ReportsRoute: ReportsRouteWithChildren,
   SalesRoute: SalesRoute,
   SettingsRoute: SettingsRoute,
   VendorsRoute: VendorsRoute,
