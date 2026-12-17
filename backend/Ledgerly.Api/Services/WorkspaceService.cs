@@ -118,6 +118,51 @@ public class WorkspaceService(LedgerlyDbContext db)
             Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
         };
     }
+    public async Task<object> CustomerStatement(string kind, Guid id, DateOnly from, DateOnly to)
+    {
+        if (from > to) throw new BusinessException("The start date cannot be after the end date.");
+        var p = await GetParty(kind, id);
+        var sales = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null && x.Kind == "Sale");
+        var partyPayments = db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null);
+        var docPayments = db.Set<DocumentPayment>().Where(x => x.DeletedAt == null && x.Document.PartyId == id && x.Document.DeletedAt == null);
+
+        // Opening balance reuses the live balance rules, restricted to activity before the start date.
+        var opening = p.OpeningBalance
+         + ((await sales.Where(x => x.Date < from).SumAsync(x => (decimal?)x.Total)) ?? 0)
+         - ((await partyPayments.Where(x => x.PaymentDate < from).SumAsync(x => (decimal?)x.Amount)) ?? 0)
+         - ((await docPayments.Where(x => x.PaymentDate < from).SumAsync(x => (decimal?)x.Amount)) ?? 0);
+
+        var periodSales = await sales.Where(x => x.Date >= from && x.Date <= to)
+         .Select(x => new { x.Date, x.Number, Debit = x.Total, Credit = 0m }).ToListAsync();
+        var periodPartyPayments = await partyPayments.Where(x => x.PaymentDate >= from && x.PaymentDate <= to)
+         .Select(x => new { Date = x.PaymentDate, Reference = x.Reference, Debit = 0m, Credit = x.Amount }).ToListAsync();
+        var periodDocPayments = await docPayments.Where(x => x.PaymentDate >= from && x.PaymentDate <= to)
+         .Select(x => new { Date = x.PaymentDate, Reference = x.Document.Number, Debit = 0m, Credit = x.Amount }).ToListAsync();
+
+        var merged = periodSales
+         .Select(x => new { x.Date, Reference = x.Number, Description = "Sales Invoice", x.Debit, x.Credit })
+         .Concat(periodPartyPayments.Select(x => new { x.Date, x.Reference, Description = "Payment Received", x.Debit, x.Credit }))
+         .Concat(periodDocPayments.Select(x => new { x.Date, x.Reference, Description = "Payment Received", x.Debit, x.Credit }))
+         .OrderBy(x => x.Date).ThenBy(x => x.Reference).ToList();
+
+        var balance = opening;
+        var rows = new List<object>();
+        foreach (var e in merged)
+        {
+            balance = BusinessRules.Money(balance + e.Debit - e.Credit);
+            rows.Add(new { Date = e.Date.ToString("yyyy-MM-dd"), e.Reference, e.Description, e.Debit, e.Credit, Balance = balance });
+        }
+        var totalDebit = merged.Sum(x => x.Debit);
+        var totalCredit = merged.Sum(x => x.Credit);
+        return new
+        {
+            Customer = new { p.Id, p.Name, p.Company, p.Phone, OpeningBalance = opening },
+            From = from, To = to,
+            OpeningBalance = opening, TotalDebit = totalDebit, TotalCredit = totalCredit,
+            ClosingBalance = BusinessRules.Money(opening + totalDebit - totalCredit),
+            Rows = rows
+        };
+    }
     public async Task<Document> Receive(Guid id)
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);

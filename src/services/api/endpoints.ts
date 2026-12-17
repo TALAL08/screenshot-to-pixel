@@ -8,6 +8,7 @@ export const endpoints = {
     list: "/customers",
     byId: (id: string) => `/customers/${id}`,
     ledger: (id: string) => `/customers/${id}/ledger`,
+    statement: (id: string) => `/customers/${id}/statement`,
   },
   vendors: {
     list: "/vendors",

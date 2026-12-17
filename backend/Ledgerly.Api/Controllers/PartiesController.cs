@@ -22,6 +22,7 @@ public abstract class PartiesController(WorkspaceService service) : ControllerBa
     }
     [HttpGet("{id:guid}")] public async Task<object> Get(Guid id) => await service.PartyDto(await service.GetParty(Kind, id));
     [HttpGet("{id:guid}/ledger")] public Task<PageResult<LedgerEntry>> Ledger(Guid id, [FromQuery] ListQuery q) => service.Ledger(Kind, id, q);
+    [HttpGet("{id:guid}/statement")] public async Task<object> Statement(Guid id, [FromQuery] DateOnly from, [FromQuery] DateOnly to) => await service.CustomerStatement(Kind, id, from, to);
     [HttpPost] public async Task<IActionResult> Create(PartyRequest r) { var p = await service.SaveParty(Kind, null, r); return Created($"/api/{Module}/{p.Id}", await service.PartyDto(p)); }
     [HttpPut("{id:guid}")] public async Task<object> Update(Guid id, PartyRequest r) => await service.PartyDto(await service.SaveParty(Kind, id, r));
     [HttpDelete("{id:guid}")] public async Task<IActionResult> Delete(Guid id) { await service.DeleteParty(Kind, id); return NoContent(); }
