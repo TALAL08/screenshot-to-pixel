@@ -21,7 +21,7 @@ import { createPageHead } from "@/lib/page-head";
 import { requireSession } from "@/services/auth/authSession";
 import type { CustomerDto, LedgerStatementDto } from "@/types/ledger-statement.types";
 import { exportStatementExcel, exportStatementPdf } from "@/utils/ledger-statement-export";
-import { formatAmount } from "@/utils/format";
+import { formatAmount, formatShortDate } from "@/utils/format";
 
 export const Route = createFileRoute("/reports/customer-ledger")({
   ssr: false,
