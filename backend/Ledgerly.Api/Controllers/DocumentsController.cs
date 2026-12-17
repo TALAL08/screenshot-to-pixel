@@ -13,7 +13,7 @@ public class DocumentsController(LedgerlyDbContext db, DocumentsService document
     public async Task<object> List([FromQuery] ListQuery q)
     {
         var kind = Kind;
-        var query = db.Documents.Include(x => x.Party).Include(x => x.Items).Where(x => x.Kind == kind);
+        var query = db.Documents.Include(x => x.Party).Include(x => x.Items).ThenInclude(m => m.Product).Where(x => x.Kind == kind);
         if (q.IncludeDeleted != true) query = query.Where(x => x.DeletedAt == null);
         if (!string.IsNullOrEmpty(q.Search)) query = query.Where(x => x.Number.Contains(q.Search) || (x.Party != null && x.Party.Name.Contains(q.Search)) || x.Description.Contains(q.Search));
         if (q.From is not null) query = query.Where(x => x.Date >= q.From);

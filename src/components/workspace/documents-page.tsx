@@ -168,18 +168,6 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const rows = listQuery.data?.items ?? [];
   const total = listQuery.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  const partiesQuery = useQuery({
-    queryKey: [config.moduleKey, "party-options"],
-    queryFn: config.fetchParties,
-    enabled: formOpen,
-  });
-  const productsQuery = useQuery({
-    queryKey: [config.moduleKey, "product-options"],
-    queryFn: config.fetchProducts,
-    enabled: formOpen,
-  });
-
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [descriptionOnlyMode, setDescriptionOnlyMode] = useState(false);
@@ -197,6 +185,18 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const [payAmount, setPayAmount] = useState("");
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [payMethod, setPayMethod] = useState<string>(paymentMethods[0]);
+
+  const partiesQuery = useQuery({
+    queryKey: [config.moduleKey, "party-options"],
+    queryFn: config.fetchParties,
+    enabled: formOpen,
+  });
+  const productsQuery = useQuery({
+    queryKey: [config.moduleKey, "product-options"],
+    queryFn: config.fetchProducts,
+    enabled: formOpen,
+  });
+
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: [config.moduleKey] });
@@ -330,7 +330,8 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
     const lineErrors = Object.values(nextErrors.lines).some((line) =>
       Object.values(line).some(Boolean),
     );
-    if (Object.values(nextErrors).some(Boolean) || lineErrors) return;
+
+    if (Object.keys(nextErrors.lines).length > 0 || lineErrors) return;
 
     saveMutation.mutate({
       partyId: values.partyId || undefined,
@@ -811,7 +812,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   hint={
-                    config.partyRequired ? undefined : "Optional — leave empty for walk-in sales."
+                    config.partyRequired ? '' : "Optional — leave empty for walk-in sales."
                   }
                   id="doc-party"
                   label={config.partyLabel}
@@ -821,7 +822,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                     id="doc-party"
                     onChange={(event) => {
                       setValues((v) => ({ ...v, partyId: event.target.value }));
-                      setFieldErrors((prev) => ({ ...prev, partyId: undefined }));
+                      setFieldErrors((prev) => ({ ...prev }));
                     }}
                     value={values.partyId}
                   >
@@ -906,7 +907,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       id="doc-desc"
                       onChange={(event) => {
                         setValues((v) => ({ ...v, description: event.target.value }));
-                        setFieldErrors((prev) => ({ ...prev, description: undefined }));
+                        setFieldErrors((prev) => ({ ...prev }));
                       }}
                       placeholder="What was sold?"
                       value={values.description}
@@ -923,7 +924,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       min="0.01"
                       onChange={(event) => {
                         setValues((v) => ({ ...v, descriptionTotal: event.target.value }));
-                        setFieldErrors((prev) => ({ ...prev, descriptionTotal: undefined }));
+                        setFieldErrors((prev) => ({ ...prev }));
                       }}
                       step="0.01"
                       type="number"
@@ -968,7 +969,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                               ...prev,
                               lines: {
                                 ...prev.lines,
-                                [line.key]: { ...prev.lines[line.key], productId: undefined },
+                                [line.key]: { ...prev.lines[line.key] },
                               },
                             }));
                           }}
@@ -1004,7 +1005,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                               ...prev,
                               lines: {
                                 ...prev.lines,
-                                [line.key]: { ...prev.lines[line.key], quantity: undefined },
+                                [line.key]: { ...prev.lines[line.key] },
                               },
                             }));
                           }}
@@ -1056,7 +1057,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                               ...prev,
                               lines: {
                                 ...prev.lines,
-                                [line.key]: { ...prev.lines[line.key], unitPrice: undefined },
+                                [line.key]: { ...prev.lines[line.key] },
                               },
                             }));
                           }}
@@ -1108,7 +1109,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                     min="0"
                     onChange={(event) => {
                       setValues((v) => ({ ...v, discount: event.target.value }));
-                      setFieldErrors((prev) => ({ ...prev, discount: undefined }));
+                      setFieldErrors((prev) => ({ ...prev }));
                     }}
                     step="0.01"
                     type="number"
@@ -1130,7 +1131,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                     min="0"
                     onChange={(event) => {
                       setValues((v) => ({ ...v, paidAmount: event.target.value }));
-                      setFieldErrors((prev) => ({ ...prev, paidAmount: undefined }));
+                      setFieldErrors((prev) => ({ ...prev }));
                     }}
                     step="0.01"
                     type="number"
@@ -1163,7 +1164,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                   type="button"
                 >
                   Cancel
-                </button>
+                </button>                
                 <button
                   className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                   disabled={saveMutation.isPending}

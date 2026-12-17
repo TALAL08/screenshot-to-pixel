@@ -17,7 +17,7 @@ public record DocumentPaymentRequest(DateOnly PaymentDate,
  [Required, RegularExpression("Bank transfer|Card|Cash|Cheque")] string Method,
  [Range(0.01, 1000000000000d)] decimal Amount);
 public record DocumentRequest(
- Guid? PartyId, [StringLength(200)] string? Description, DateOnly IssueDate, DateOnly DueDate,
+ Guid? PartyId, [StringLength(200)] string? Description, DateOnly IssueDate, DateOnly? DueDate,
  decimal Discount, decimal PaidAmount, decimal TotalAmount,
  [Required, RegularExpression("Bank transfer|Card|Cash|Cheque")] string PaymentMethod,
  [StringLength(200)] string? WeightNote,

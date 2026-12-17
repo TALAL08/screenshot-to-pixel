@@ -2,6 +2,8 @@ using Ledgerly.Api.Contracts;
 using Ledgerly.Api.Data;
 using Ledgerly.Api.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 namespace Ledgerly.Api.Services;
 
 // Owns the sales/purchase document lifecycle: create, edit, soft delete, and payment
@@ -51,7 +53,7 @@ public class DocumentsService(LedgerlyDbContext db, WorkspaceService workspace)
             Number = $"{(kind == "Sale" ? "INV" : "PO")}-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
             Party = party,
             Date = date,
-            DueDate = r.DueDate == default ? date.AddDays(7) : r.DueDate,
+            DueDate = !r.DueDate.HasValue ? date.AddDays(7) : r.DueDate.Value,
             Description = (r.Description ?? "").Trim(),
             Discount = discount,
             PaymentMethod = r.PaymentMethod,
@@ -112,7 +114,7 @@ public class DocumentsService(LedgerlyDbContext db, WorkspaceService workspace)
         if (party is not null) d.Party = party;
         d.Date = r.IssueDate == default ? d.Date : r.IssueDate;
         if (r.DueDate < d.Date) throw new BusinessException("The due date cannot precede the document date.");
-        d.DueDate = r.DueDate == default ? d.DueDate : r.DueDate;
+        d.DueDate = !r.DueDate.HasValue ? d.DueDate : r.DueDate.Value;
         d.Description = (r.Description ?? "").Trim();
         d.Discount = BusinessRules.Money(r.Discount);
         d.PaymentMethod = r.PaymentMethod;
