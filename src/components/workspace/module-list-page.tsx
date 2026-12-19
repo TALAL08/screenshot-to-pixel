@@ -6,7 +6,7 @@ import type { WorkspacePageData } from "@/types/common.types";
 import { formatAmount } from "@/utils/format";
 
 export type WorkspaceModuleKey =
-  "customers" | "vendors" | "products" | "sales" | "purchases" | "payments" | "reports";
+  "customers" | "vendors" | "products" | "sales" | "purchases" | "payments";
 
 const moduleCopy: Record<
   WorkspaceModuleKey,
@@ -40,11 +40,6 @@ const moduleCopy: Record<
   payments: {
     title: "Payments",
     description: "Review money received from customers and paid to vendors.",
-    amountLabel: "Amount",
-  },
-  reports: {
-    title: "Reports",
-    description: "A practical overview of sales, purchases, and outstanding balances.",
     amountLabel: "Amount",
   },
 };

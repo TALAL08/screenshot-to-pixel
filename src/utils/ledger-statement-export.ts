@@ -1,6 +1,10 @@
 import { getConfiguredCurrency } from "@/services/api/apiConfig";
 import type { LedgerStatementDto } from "@/types/ledger-statement.types";
 
+export type LedgerPartyKind = "customer" | "vendor";
+
+const partyLabel = (kind: LedgerPartyKind): string => (kind === "vendor" ? "Vendor" : "Customer");
+
 const escapeHtml = (value: string): string =>
   value
     .replaceAll("&", "&amp;")
@@ -48,29 +52,37 @@ const customerName = (statement: LedgerStatementDto): string =>
     ? `${statement.customer.name} (${statement.customer.company})`
     : statement.customer.name;
 
-export function statementFileName(statement: LedgerStatementDto, extension: string): string {
+export function statementFileName(
+  statement: LedgerStatementDto,
+  extension: string,
+  kind: LedgerPartyKind = "customer",
+): string {
   const safeName = customerName(statement)
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-+|-+$/g, "");
-  return `${safeName || "customer"}-ledger-${statement.from}-to-${statement.to}.${extension}`;
+  return `${safeName || kind}-ledger-${statement.from}-to-${statement.to}.${extension}`;
 }
 
-function headerBlock(statement: LedgerStatementDto, businessName: string): string {
+function headerBlock(
+  statement: LedgerStatementDto,
+  businessName: string,
+  kind: LedgerPartyKind,
+): string {
   return `
   <div class="doc-head">
     <div class="brand">
       <p class="brand-name">${escapeHtml(businessName)}</p>
-      <p class="muted">Customer account statement</p>
+      <p class="muted">${partyLabel(kind)} account statement</p>
     </div>
     <div class="doc-meta">
-      <h1>CUSTOMER LEDGER</h1>
+      <h1>${partyLabel(kind).toUpperCase()} LEDGER</h1>
       <p class="muted">${escapeHtml(shortDate(statement.from))} – ${escapeHtml(shortDate(statement.to))}</p>
       <p class="muted">Generated ${escapeHtml(new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date()))}</p>
     </div>
   </div>
   <div class="party-card">
     <div>
-      <p class="label">Customer</p>
+      <p class="label">${partyLabel(kind)}</p>
       <p class="value">${escapeHtml(statement.customer.name)}</p>
       ${statement.customer.company ? `<p class="muted">${escapeHtml(statement.customer.company)}</p>` : ""}
       ${statement.customer.phone ? `<p class="muted">${escapeHtml(statement.customer.phone)}</p>` : ""}
@@ -130,7 +142,11 @@ function tableBlock(statement: LedgerStatementDto): string {
   </table>`;
 }
 
-export function exportStatementPdf(statement: LedgerStatementDto, businessName: string): void {
+export function exportStatementPdf(
+  statement: LedgerStatementDto,
+  businessName: string,
+  kind: LedgerPartyKind = "customer",
+): void {
   const win = window.open("", "_blank", "width=980,height=760");
   if (!win) {
     throw new Error(
@@ -142,7 +158,7 @@ export function exportStatementPdf(statement: LedgerStatementDto, businessName: 
 <html>
 <head>
 <meta charset="utf-8" />
-<title>${escapeHtml(statementFileName(statement, "pdf"))}</title>
+<title>${escapeHtml(statementFileName(statement, "pdf", kind))}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Georgia, "Times New Roman", serif; color: #1c1917; margin: 0; padding: 36px 40px; }
@@ -172,7 +188,7 @@ export function exportStatementPdf(statement: LedgerStatementDto, businessName: 
 </head>
 <body>
   <p class="print-hint">Use “Save as PDF” in the print dialog to download this statement.</p>
-  ${headerBlock(statement, businessName)}
+  ${headerBlock(statement, businessName, kind)}
   ${tableBlock(statement)}
   <script>window.onload = function () { window.focus(); window.print(); };</script>
 </body>
@@ -200,7 +216,11 @@ function excelRow(cells: ExcelCell[]): string {
     .join("")}</Row>`;
 }
 
-export function exportStatementExcel(statement: LedgerStatementDto, businessName: string): void {
+export function exportStatementExcel(
+  statement: LedgerStatementDto,
+  businessName: string,
+  kind: LedgerPartyKind = "customer",
+): void {
   const currency = getConfiguredCurrency();
   const headerCells: ExcelCell[] = [
     { value: "Date", bold: true, fill: "1" },
@@ -213,7 +233,7 @@ export function exportStatementExcel(statement: LedgerStatementDto, businessName
 
   const rows: string[] = [
     excelRow([{ value: businessName, bold: true }]),
-    excelRow([{ value: "Customer ledger statement", bold: true }]),
+    excelRow([{ value: `${partyLabel(kind)} ledger statement`, bold: true }]),
     excelRow([
       {
         value: `Period: ${shortDate(statement.from)} – ${shortDate(statement.to)} · Generated ${new Intl.DateTimeFormat(
@@ -223,7 +243,7 @@ export function exportStatementExcel(statement: LedgerStatementDto, businessName
       },
     ]),
     excelRow([]),
-    excelRow([{ value: "Customer", bold: true }, { value: statement.customer.name }]),
+    excelRow([{ value: partyLabel(kind), bold: true }, { value: statement.customer.name }]),
     ...(statement.customer.company
       ? [excelRow([{ value: "Company" }, { value: statement.customer.company }])]
       : []),
@@ -303,7 +323,7 @@ export function exportStatementExcel(statement: LedgerStatementDto, businessName
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = statementFileName(statement, "xls");
+  anchor.download = statementFileName(statement, "xls", kind);
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

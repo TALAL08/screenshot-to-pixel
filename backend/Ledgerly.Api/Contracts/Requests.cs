@@ -49,4 +49,10 @@ public class ListQuery
 public record PageResult<T>(IEnumerable<T> Items, int Total, int Page, int PageSize);
 public record TokenResponse(string AccessToken, string RefreshToken, DateTime ExpiresAt);
 public record LedgerEntry(Guid Id, DateOnly Date, string Description, string Reference, decimal Debit, decimal Credit, decimal Balance);
+public record TransactionReportRow(Guid Id, string Kind, string Number, DateOnly Date, string Party,
+ decimal Total, decimal Discount, decimal Net, decimal Paid, decimal Balance, string Status);
+public record TransactionTotals(int Count, decimal Net, decimal Paid, decimal Balance);
+// Difference = sales net minus purchases net for the period.
+public record TransactionReportSummary(TransactionTotals Sales, TransactionTotals Purchases, decimal Difference);
+public record TransactionReport(DateOnly From, DateOnly To, List<TransactionReportRow> Rows, TransactionReportSummary Summary);
 public record ReportRow(Guid Id, string Label, string Detail, DateOnly Date, string Status, decimal Amount);

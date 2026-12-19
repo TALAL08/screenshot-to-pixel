@@ -7,6 +7,7 @@ import { paymentService } from "@/services/payment/paymentService";
 import { productService } from "@/services/product/productService";
 import { purchaseService } from "@/services/purchase/purchaseService";
 import { reportService } from "@/services/reports/reportService";
+import type { TransactionReportType } from "@/types/report.types";
 import { settingsService } from "@/services/settings/settingsService";
 import { salesService } from "@/services/sales/salesService";
 import { vendorService } from "@/services/vendor/vendorService";
@@ -63,13 +64,6 @@ export const paymentPageQueryOptions = () =>
     staleTime,
   });
 
-export const reportPageQueryOptions = () =>
-  queryOptions({
-    queryKey: ["reports", "overview"],
-    queryFn: () => reportService.getOverview(),
-    staleTime,
-  });
-
 export const settingsQueryOptions = () =>
   queryOptions({
     queryKey: ["settings"],
@@ -95,5 +89,16 @@ export const userProfileQueryOptions = () =>
   queryOptions({
     queryKey: ["users", "current"],
     queryFn: () => userService.getCurrent(),
+    staleTime,
+  });
+
+export const transactionReportQueryOptions = (
+  type: TransactionReportType,
+  from: string,
+  to: string,
+) =>
+  queryOptions({
+    queryKey: ["reports", "transactions", type, from, to],
+    queryFn: () => reportService.getTransactions(type, from, to),
     staleTime,
   });

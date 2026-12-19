@@ -27,6 +27,40 @@ public class ReportingService(LedgerlyDbContext db, WorkspaceService workspace)
         foreach (var d in docs) result.Add(new(d.Id, d.Number, d.Party?.Name ?? "Walk-in customer", d.Date, d.Kind == "Sale" ? await workspace.SaleStatus(d) : d.Status, d.Total));
         return result;
     }
+    // Sales and/or purchases dated within [from, to], with what has been paid against each document.
+    public async Task<TransactionReport> Transactions(string type, DateOnly from, DateOnly to)
+    {
+        if (from > to) throw new BusinessException("The start date cannot be after the end date.");
+        var kinds = type switch { "sales" => new[] { "Sale" }, "purchases" => new[] { "Purchase" }, _ => new[] { "Sale", "Purchase" } };
+        var docs = await db.Documents.AsNoTracking().Include(x => x.Party)
+            .Where(x => x.DeletedAt == null && kinds.Contains(x.Kind) && x.Date >= from && x.Date <= to)
+            .OrderBy(x => x.Date).ThenBy(x => x.Kind).ThenBy(x => x.Number)
+            .Select(x => new
+            {
+                Doc = x,
+                Paid = x.Allocations.Where(a => a.DeletedAt == null && a.Payment.DeletedAt == null).Sum(a => (decimal?)a.Amount) ?? 0
+            }).ToListAsync();
+        var rows = docs.Select(x =>
+        {
+            var d = x.Doc; var net = PaymentAllocator.GrandTotal(d);
+            return new TransactionReportRow(d.Id, d.Kind, d.Number, d.Date,
+                d.Party?.Name ?? (d.Kind == "Sale" ? "Walk-in customer" : "Unknown vendor"),
+                d.Total, d.Discount, net, x.Paid, BusinessRules.Money(net - x.Paid), DocumentsService.StatusOf(d, x.Paid));
+        }).ToList();
+        return new TransactionReport(from, to, rows, Summarize(rows));
+    }
+
+    public static TransactionReportSummary Summarize(IReadOnlyCollection<TransactionReportRow> rows)
+    {
+        TransactionTotals Totals(string kind)
+        {
+            var r = rows.Where(x => x.Kind == kind).ToList();
+            return new(r.Count, BusinessRules.Money(r.Sum(x => x.Net)), BusinessRules.Money(r.Sum(x => x.Paid)), BusinessRules.Money(r.Sum(x => x.Balance)));
+        }
+        var sales = Totals("Sale"); var purchases = Totals("Purchase");
+        return new(sales, purchases, BusinessRules.Money(sales.Net - purchases.Net));
+    }
+
     public async Task<object> Dashboard()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow); var month = new DateOnly(today.Year, today.Month, 1); var prev = month.AddMonths(-1);

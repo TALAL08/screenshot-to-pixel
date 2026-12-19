@@ -6,12 +6,17 @@ import type {
   PaginatedResponse,
   WorkspacePageData,
 } from "@/types/common.types";
+import type { LedgerStatementDto } from "@/types/ledger-statement.types";
 import type { VendorCreateRequest, VendorDto } from "@/types/vendor.types";
 import { formatShortDate } from "@/utils/format";
 
 export const vendorService = {
   getAll(params: ListParams = {}): Promise<PaginatedResponse<VendorDto>> {
     return apiClient.get(endpoints.vendors.list, { params });
+  },
+
+  getStatement(id: string, from: string, to: string): Promise<LedgerStatementDto> {
+    return apiClient.get(endpoints.vendors.statement(id), { params: { from, to } });
   },
 
   getById(id: string): Promise<VendorDto | undefined> {

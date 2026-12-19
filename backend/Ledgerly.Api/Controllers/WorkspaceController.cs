@@ -13,6 +13,9 @@ public class WorkspaceController(LedgerlyDbContext db, ReportingService reportin
     [HttpGet("api/dashboard/summary")] public Task<object> Dashboard() => reporting.Dashboard();
     [HttpGet("api/reports/{type:regex(^(sales|purchases|outstanding)$)}")]
     public Task<List<ReportRow>> Reports(string type, [FromQuery] ListQuery q) => reporting.Reports(type, q);
+    [HttpGet("api/reports/transactions")]
+    public Task<TransactionReport> Transactions([FromQuery, RegularExpression("sales|purchases|all")] string? type, [FromQuery] DateOnly from, [FromQuery] DateOnly to)
+        => reporting.Transactions(type ?? "all", from, to);
     [HttpGet("api/settings")]
     public async Task<object> Settings()
     {

@@ -14,6 +14,7 @@ export const endpoints = {
     list: "/vendors",
     byId: (id: string) => `/vendors/${id}`,
     ledger: (id: string) => `/vendors/${id}/ledger`,
+    statement: (id: string) => `/vendors/${id}/statement`,
   },
   products: {
     list: "/products",
@@ -40,6 +41,7 @@ export const endpoints = {
     sales: "/reports/sales",
     purchases: "/reports/purchases",
     outstanding: "/reports/outstanding",
+    transactions: "/reports/transactions",
   },
   settings: "/settings",
   users: {
