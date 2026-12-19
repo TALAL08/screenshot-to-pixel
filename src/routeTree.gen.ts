@@ -93,24 +93,24 @@ const ReportsCustomerLedgerRoute = ReportsCustomerLedgerRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsPurchasesRoute = ReportsPurchasesRouteImport.update({
-  id: '/purchases',
-  path: '/purchases',
-  getParentRoute: () => ReportsRoute,
+  id: '/reports/purchases',
+  path: '/reports/purchases',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsSalesRoute = ReportsSalesRouteImport.update({
-  id: '/sales',
-  path: '/sales',
-  getParentRoute: () => ReportsRoute,
+  id: '/reports/sales',
+  path: '/reports/sales',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsSalesPurchasesRoute = ReportsSalesPurchasesRouteImport.update({
-  id: '/sales-purchases',
-  path: '/sales-purchases',
-  getParentRoute: () => ReportsRoute,
+  id: '/reports/sales-purchases',
+  path: '/reports/sales-purchases',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsVendorLedgerRoute = ReportsVendorLedgerRouteImport.update({
-  id: '/vendor-ledger',
-  path: '/vendor-ledger',
-  getParentRoute: () => ReportsRoute,
+  id: '/reports/vendor-ledger',
+  path: '/reports/vendor-ledger',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -245,6 +245,10 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRoute
   VendorsRoute: typeof VendorsRoute
   ReportsCustomerLedgerRoute: typeof ReportsCustomerLedgerRoute
+  ReportsPurchasesRoute: typeof ReportsPurchasesRoute
+  ReportsSalesRoute: typeof ReportsSalesRoute
+  ReportsSalesPurchasesRoute: typeof ReportsSalesPurchasesRoute
+  ReportsVendorLedgerRoute: typeof ReportsVendorLedgerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -342,31 +346,31 @@ declare module '@tanstack/react-router' {
     }
     '/reports/purchases': {
       id: '/reports/purchases'
-      path: '/purchases'
+      path: '/reports/purchases'
       fullPath: '/reports/purchases'
       preLoaderRoute: typeof ReportsPurchasesRouteImport
-      parentRoute: typeof ReportsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/reports/sales': {
       id: '/reports/sales'
-      path: '/sales'
+      path: '/reports/sales'
       fullPath: '/reports/sales'
       preLoaderRoute: typeof ReportsSalesRouteImport
-      parentRoute: typeof ReportsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/reports/sales-purchases': {
       id: '/reports/sales-purchases'
-      path: '/sales-purchases'
+      path: '/reports/sales-purchases'
       fullPath: '/reports/sales-purchases'
       preLoaderRoute: typeof ReportsSalesPurchasesRouteImport
-      parentRoute: typeof ReportsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/reports/vendor-ledger': {
       id: '/reports/vendor-ledger'
-      path: '/vendor-ledger'
+      path: '/reports/vendor-ledger'
       fullPath: '/reports/vendor-ledger'
       preLoaderRoute: typeof ReportsVendorLedgerRouteImport
-      parentRoute: typeof ReportsRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -385,6 +389,10 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRoute,
   VendorsRoute: VendorsRoute,
   ReportsCustomerLedgerRoute: ReportsCustomerLedgerRoute,
+  ReportsPurchasesRoute: ReportsPurchasesRoute,
+  ReportsSalesRoute: ReportsSalesRoute,
+  ReportsSalesPurchasesRoute: ReportsSalesPurchasesRoute,
+  ReportsVendorLedgerRoute: ReportsVendorLedgerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

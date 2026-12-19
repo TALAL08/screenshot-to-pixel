@@ -1,8 +1,6 @@
-# Welcome to your Lovable project
+# Ledgerly
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Ledgerly frontend
+## Frontend
 
 Ledgerly is an owner-operated small-business workspace. Its dashboard and business sections
 currently use clearly labelled, illustrative preview records; no business data is stored yet.
@@ -22,14 +20,6 @@ The standalone PostgreSQL API lives in `backend`. See `backend/README.md` for
 Docker and local .NET setup, owner provisioning, migrations, and verification.
 It is not deployed or connected to this preview yet; protected frontend loaders
 still need sign-in/session integration and a reachable HTTPS API.
-
-## Build with Lovable
-
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 

@@ -2,7 +2,7 @@
 
 A standalone .NET 10 LTS Web API with PostgreSQL, EF Core, JWT authentication,
 Swagger, server-calculated accounting, and the REST contracts used by Ledgerly.
-This API is deployed separately from the Lovable frontend. No live service is provisioned
+This API is deployed separately from the frontend. No live service is provisioned
 by adding these source files. The frontend remains in sample mode until integration.
 
 ## Quick start: Docker
@@ -140,7 +140,7 @@ this is a basic operational report, not an unlimited export.
 ## Connect the frontend
 
 For local development, the frontend's `VITE_API_BASE_URL` can be
-`http://localhost:5000/api`. Hosted Lovable SSR cannot reach your computer's localhost:
+`http://localhost:5000/api`. Hosted frontend SSR cannot reach your computer's localhost:
 use a separately deployed **HTTPS** API for the hosted site.
 
 Set `Cors__Origins__0` (and numbered additional origins) to the exact frontend origins.

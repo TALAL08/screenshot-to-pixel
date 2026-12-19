@@ -71,6 +71,20 @@ if (args.Contains("--migrate") || args.Contains("--bootstrap") || args.Contains(
     return;
 }
 
+// Outside Development, bring the database schema up to date on startup. In Development,
+// migrations stay explicit (dotnet run -- --migrate).
+if (!app.Environment.IsDevelopment())
+{
+    var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+    if (pending.Count > 0)
+    {
+        app.Logger.LogInformation("Applying {Count} pending migration(s): {Migrations}", pending.Count, string.Join(", ", pending));
+        await db.Database.MigrateAsync();
+        // Same follow-up as --migrate: apply payments recorded before invoice allocation existed (idempotent).
+        await scope.ServiceProvider.GetRequiredService<PaymentAllocator>().ReallocateAll();
+    }
+}
+
 
 var email = "admin@gmail.com";
 
