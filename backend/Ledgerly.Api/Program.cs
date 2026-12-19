@@ -15,7 +15,7 @@ var key = config["Jwt:Key"];
 if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32) throw new InvalidOperationException("Set Jwt__Key to a random secret of at least 32 bytes.");
 var connection = config.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection.");
 builder.Services.AddDbContext<LedgerlyDbContext>(o => o.UseNpgsql(connection));
-builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<DocumentsService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>();
+builder.Services.AddScoped<AuthService>(); builder.Services.AddScoped<DocumentsService>(); builder.Services.AddScoped<WorkspaceService>(); builder.Services.AddScoped<ReportingService>(); builder.Services.AddScoped<PaymentAllocator>(); builder.Services.AddScoped<UsersService>();
 builder.Services.AddControllers(); builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
@@ -46,6 +46,9 @@ app.Use(async (ctx, next) =>
     catch (Exception ex)
     {
         if (ctx.Response.HasStarted) throw;
+        // EF wraps serialization failures (concurrent writes) in an InvalidOperationException; unwrap so
+        // they surface as the documented 409 "refresh and retry" rather than a 500.
+        if (ex is InvalidOperationException { InnerException: DbUpdateException or PostgresException } wrapped) ex = wrapped.InnerException!;
         var status = ex is BusinessException b ? b.Status : ex is DbUpdateException or PostgresException ? 409 : ex is OverflowException ? 422 : 500;
         var message = ex is BusinessException ? ex.Message : status == 409 ? "The operation conflicted with existing data or a concurrent update. Refresh and retry." : status == 422 ? "The requested quantity is too large." : "The request could not be completed.";
         if (status == 500) app.Logger.LogError(ex, "Request failed {TraceId}", ctx.TraceIdentifier);
@@ -58,9 +61,12 @@ app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
 using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<LedgerlyDbContext>();
-if (args.Contains("--migrate") || args.Contains("--bootstrap"))
+if (args.Contains("--migrate") || args.Contains("--bootstrap") || args.Contains("--reallocate"))
 {
     if (args.Contains("--migrate")) await db.Database.MigrateAsync();
+    // Applies payments recorded before invoice allocation existed (idempotent; safe to re-run).
+    if (args.Contains("--migrate") || args.Contains("--reallocate"))
+        await scope.ServiceProvider.GetRequiredService<PaymentAllocator>().ReallocateAll();
     if (args.Contains("--bootstrap")) await DatabaseBootstrap.Initialize(db, config);
     return;
 }

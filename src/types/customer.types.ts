@@ -5,6 +5,7 @@ export interface CustomerDto {
   phone: string | null;
   status: "Active" | "Inactive";
   balanceDue: number;
+  lastActivityAt: string | null;
 }
 
 export type CustomerCreateRequest = Omit<CustomerDto, "id">;

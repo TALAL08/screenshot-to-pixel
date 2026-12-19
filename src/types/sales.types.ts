@@ -10,6 +10,17 @@ export interface DocumentItemDto {
   lineTotal: number;
 }
 
+export interface DocumentAppliedPaymentDto {
+  paymentId: string;
+  reference: string;
+  paymentDate: string;
+  method: string;
+  /** Order = amount received/paid on the order form, Invoice = recorded on this document, Manual = Payment Records. */
+  source: "Order" | "Invoice" | "Manual";
+  paymentAmount: number;
+  appliedAmount: number;
+}
+
 export interface SalesInvoiceDto {
   id: string;
   invoiceNumber: string;
@@ -23,12 +34,16 @@ export interface SalesInvoiceDto {
   discount: number;
   total: number;
   grandTotal: number;
+  /** All payments applied to this invoice, from any screen. */
   amountPaid: number;
+  /** The part of amountPaid entered as "Amount received" on the sales order itself. */
+  amountReceivedOnOrder: number;
   receivable: number;
   paymentMethod: string;
   weightNote: string;
   deletedAt: string | null;
   items: DocumentItemDto[];
+  payments: DocumentAppliedPaymentDto[];
 }
 
 export interface DocumentItemRequest {

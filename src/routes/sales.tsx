@@ -44,9 +44,11 @@ function toViewData(sale: SalesInvoiceDto): DocumentViewData {
     discount: sale.discount,
     grandTotal: sale.grandTotal,
     amountPaid: sale.amountPaid,
+    amountReceivedOnOrder: sale.amountReceivedOnOrder,
     remaining: sale.receivable,
     deletedAt: sale.deletedAt,
     items: sale.items,
+    payments: sale.payments,
   };
 }
 

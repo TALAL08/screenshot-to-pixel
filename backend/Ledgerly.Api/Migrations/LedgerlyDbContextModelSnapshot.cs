@@ -190,42 +190,14 @@ namespace Ledgerly.Api.Migrations
                     b.ToTable("DocumentItems");
                 });
 
-            modelBuilder.Entity("Ledgerly.Api.Domain.DocumentPayment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("DocumentId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Method")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<DateOnly>("PaymentDate")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DocumentId");
-
-                    b.ToTable("DocumentPayments");
-                });
-
             modelBuilder.Entity("Ledgerly.Api.Domain.Owner", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -233,7 +205,6 @@ namespace Ledgerly.Api.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
@@ -242,9 +213,21 @@ namespace Ledgerly.Api.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("Username")
                         .IsUnique();
 
                     b.ToTable("Owners");
@@ -307,6 +290,9 @@ namespace Ledgerly.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -315,7 +301,7 @@ namespace Ledgerly.Api.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<Guid>("PartyId")
+                    b.Property<Guid?>("PartyId")
                         .HasColumnType("uuid");
 
                     b.Property<DateOnly>("PaymentDate")
@@ -326,14 +312,59 @@ namespace Ledgerly.Api.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("SourceDocumentId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Reference")
                         .IsUnique();
 
+                    b.HasIndex("SourceDocumentId")
+                        .IsUnique()
+                        .HasFilter("\"Source\" = 'Order' AND \"DeletedAt\" IS NULL");
+
                     b.HasIndex("PartyId", "PaymentDate");
 
                     b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("Ledgerly.Api.Domain.PaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("PaymentId", "DocumentId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("PaymentAllocations");
                 });
 
             modelBuilder.Entity("Ledgerly.Api.Domain.Product", b =>
@@ -429,26 +460,39 @@ namespace Ledgerly.Api.Migrations
                     b.Navigation("Product");
                 });
 
-            modelBuilder.Entity("Ledgerly.Api.Domain.DocumentPayment", b =>
-                {
-                    b.HasOne("Ledgerly.Api.Domain.Document", "Document")
-                        .WithMany("Payments")
-                        .HasForeignKey("DocumentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Document");
-                });
-
             modelBuilder.Entity("Ledgerly.Api.Domain.Payment", b =>
                 {
                     b.HasOne("Ledgerly.Api.Domain.Party", "Party")
                         .WithMany()
                         .HasForeignKey("PartyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ledgerly.Api.Domain.Document", "SourceDocument")
+                        .WithMany()
+                        .HasForeignKey("SourceDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Party");
+
+                    b.Navigation("SourceDocument");
+                });
+
+            modelBuilder.Entity("Ledgerly.Api.Domain.PaymentAllocation", b =>
+                {
+                    b.HasOne("Ledgerly.Api.Domain.Document", "Document")
+                        .WithMany("Allocations")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ledgerly.Api.Domain.Payment", "Payment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("PaymentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Party");
+                    b.Navigation("Document");
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("Ledgerly.Api.Domain.RefreshSession", b =>
@@ -462,9 +506,14 @@ namespace Ledgerly.Api.Migrations
 
             modelBuilder.Entity("Ledgerly.Api.Domain.Document", b =>
                 {
-                    b.Navigation("Items");
+                    b.Navigation("Allocations");
 
-                    b.Navigation("Payments");
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Ledgerly.Api.Domain.Payment", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 #pragma warning restore 612, 618
         }

@@ -6,7 +6,7 @@ export interface ProductDto {
   stockQuantity: number;
   reorderLevel: number;
   unitPrice: number;
-  status: "In stock" | "Low stock" | "Out of stock";
+  status: "In stock" | "Low stock" | "Out of stock" | '-';
 }
 
 export type ProductCreateRequest = Omit<ProductDto, "id">;

@@ -63,7 +63,7 @@ export async function getValidAccessToken(): Promise<string | null> {
     return session.accessToken;
   }
 
-  const refreshed = (refreshPromise ??= performRefresh(session.refreshToken));
+  const refreshed = await (refreshPromise ??= performRefresh(session.refreshToken));
   try {
     return refreshed ? (readStoredSession()?.accessToken ?? null) : null;
   } finally {

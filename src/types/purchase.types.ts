@@ -1,4 +1,4 @@
-import type { DocumentStatus } from "@/types/sales.types";
+import type { DocumentAppliedPaymentDto, DocumentStatus } from "@/types/sales.types";
 
 export interface DocumentItemDto {
   id: string;
@@ -24,11 +24,13 @@ export interface PurchaseDto {
   total: number;
   grandTotal: number;
   amountPaid: number;
+  amountReceivedOnOrder: number;
   payable: number;
   paymentMethod: string;
   weightNote: string;
   deletedAt: string | null;
   items: DocumentItemDto[];
+  payments: DocumentAppliedPaymentDto[];
 }
 
 export interface DocumentItemRequest {

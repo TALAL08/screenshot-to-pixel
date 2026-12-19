@@ -24,11 +24,16 @@ export const Route = createFileRoute("/login")({
 function LoginRoute() {
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
 
   const login = useMutation({
-    mutationFn: () => authService.login({ email, password }),
+    mutationFn: () => {
+      const value = identifier.trim();
+      return authService.login(
+        value.includes("@") ? { email: value, password } : { username: value, password },
+      );
+    },
     onSuccess: (tokens) => {
       setSession(tokens);
       const target = search.redirect?.startsWith("/") ? search.redirect : "/dashboard";
@@ -61,7 +66,7 @@ function LoginRoute() {
 
           <h1 className="mt-9 text-2xl font-semibold tracking-[-0.03em]">Sign in</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Use the owner account created for your workspace to reach your business records.
+            Use the account created for your workspace to reach your business records.
           </p>
 
           {login.isError && (
@@ -76,7 +81,7 @@ function LoginRoute() {
               />
               <p className="text-xs leading-5 text-destructive">
                 {message.startsWith("Invalid email or password")
-                  ? "That email or password doesn't match your owner account."
+                  ? "That username, email or password doesn't match an account."
                   : message || "We couldn't sign you in. Please try again."}
               </p>
             </div>
@@ -85,18 +90,18 @@ function LoginRoute() {
           <form className="mt-7 space-y-4" onSubmit={handleSubmit} noValidate>
             <div>
               <label className="mb-1.5 block text-xs font-semibold" htmlFor="login-email">
-                Email
+                Username or email
               </label>
               <input
-                autoComplete="email"
+                autoComplete="username"
                 className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25"
                 id="login-email"
                 name="email"
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@business.com"
+                onChange={(event) => setIdentifier(event.target.value)}
+                placeholder="username or you@business.com"
                 required
-                type="email"
-                value={email}
+                type="text"
+                value={identifier}
               />
             </div>
             <div>

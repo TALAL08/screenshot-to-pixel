@@ -17,7 +17,11 @@ export const paymentService = {
         id: payment.id,
         primary: payment.reference,
         secondary: payment.partyName,
-        reference: `${payment.partyType} · ${payment.method}`,
+        reference: `${payment.partyType} · ${payment.method}${
+          payment.allocations?.length
+            ? ` · ${payment.allocations.map((a) => a.documentNumber).join(", ")}`
+            : ""
+        }`,
         activity: formatShortDate(payment.paymentDate),
         status: payment.status,
         amount: payment.amount,

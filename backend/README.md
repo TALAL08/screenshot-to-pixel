@@ -53,7 +53,9 @@ Review migrations and back up PostgreSQL before applying them to production.
 
 ## Authentication and errors
 
-- `POST /api/auth/login`: `{ "email": "...", "password": "..." }`.
+- `POST /api/auth/login`: `{ "email": "...", "password": "..." }` or `{ "username": "...", "password": "..." }`.
+- `GET /api/users`, `POST /api/users` (SystemAdmin only): list users / create an Admin user `{ "displayName", "username", "email"?, "password" }`.
+- Migration `SystemAdminUsers` seeds the system admin `talal` (only its password hash is stored); change that password after first sign-in.
 - `POST /api/auth/refresh-token`: `{ "refreshToken": "..." }`.
 - Both return `{ accessToken, refreshToken, expiresAt }`.
 - Access tokens last 15 minutes; refresh tokens last seven days and rotate on use.
@@ -104,11 +106,28 @@ this is a basic operational report, not an unlimited export.
   immediately; insufficient stock rejects the entire operation.
 - A purchase creates an `Ordered` payable. Receiving it through `/receive` increases
   stock atomically; a second receive is rejected. Receipt does not create a second payable.
-- Customer/vendor balance = opening balance + documents − completed payments.
+- Customer/vendor balance = opening balance + document grand totals (after discount) − live payments.
 - Payments must not exceed the outstanding party balance, must have two decimal
   places at most, and cannot be dated in the future. Each accepted payment is Completed.
-- Customer payments are allocated to opening balance then oldest invoices (date,
-  reference) for Paid/Pending/Overdue status. There is no invoice-specific allocation.
+- Every payment is one `Payments` row, whichever screen it came from, so Payment Records,
+  invoices, balances and ledgers always show the same money:
+  - **Order** — the "Amount received/paid" on a sales or purchase order. At most one live per
+    document; editing the order adjusts that same payment (never a duplicate), setting it to 0
+    deletes it.
+  - **Invoice** — a payment recorded on one document from its detail window.
+  - **Manual** — a payment entered on Payment Records.
+- `PaymentAllocations` record how much of each payment is applied to which document
+  (`DocumentId` null = opening balance). Order/Invoice payments are applied only to their own
+  document. Manual payments are applied FIFO: opening balance first, then the oldest open
+  documents by date and number. No document is ever allocated more than its grand total and a
+  payment is never applied to another party's document.
+- When a document shrinks, is deleted or moves to another party, its own payments follow it
+  (deleted with it, or moved with it) and Manual money applied to it is released and re-applied
+  FIFO. Anything that cannot be applied stays on the payment as unallocated customer credit /
+  vendor advance (shown as a negative balance) and is used automatically by the next document.
+- Changed allocations are soft-deleted and re-inserted rather than edited, keeping history.
+- `--migrate` also runs a one-off, idempotent re-allocation for payments that predate allocation
+  tracking; `--reallocate` runs it on its own.
 - Stock is Out of stock at zero, Low stock at or below reorder level, otherwise In stock.
 - Records with accounting history cannot be deleted. Set parties inactive instead.
 - Inventory, document, receipt, and payment writes use serializable transactions.
@@ -143,6 +162,10 @@ Set `LEDGERLY_API_URL`, `LEDGERLY_TEST_EMAIL`, and `LEDGERLY_TEST_PASSWORD`, the
 ```sh
 python3 tests/smoke.py
 ```
+
+`python3 tests/payments_smoke.py` (same environment variables) exercises order payments,
+FIFO allocation, edits, deletes, credit, vendors and concurrent payments, and checks that
+invoices, Payment Records, balances, ledger and statement agree.
 
 The script creates test business records, changes settings, and exercises auth,
 refresh replay, CRUD, stock, payments, purchase receipt, ledgers and reports.

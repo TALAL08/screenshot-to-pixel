@@ -14,7 +14,9 @@ public class AuthService(LedgerlyDbContext db, IConfiguration config)
 {
     public async Task<TokenResponse> Login(LoginRequest input)
     {
-        var owner = await db.Owners.SingleOrDefaultAsync(x => x.Email == input.Email.Trim().ToLowerInvariant());
+        var login = (input.Username ?? input.Email ?? "").Trim().ToLowerInvariant();
+        if (login.Length == 0) throw new BusinessException("Invalid email or password.", 401);
+        var owner = await db.Owners.SingleOrDefaultAsync(x => x.Username == login || x.Email == login);
         if (owner is null || new PasswordHasher<Owner>().VerifyHashedPassword(owner, owner.PasswordHash, input.Password) == PasswordVerificationResult.Failed)
             throw new BusinessException("Invalid email or password.", 401);
         return await Issue(owner);
@@ -42,7 +44,7 @@ public class AuthService(LedgerlyDbContext db, IConfiguration config)
         var now = DateTime.UtcNow; var expires = now.AddMinutes(15);
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
         var jwt = new JwtSecurityToken(config["Jwt:Issuer"], config["Jwt:Audience"],
-         [new Claim(JwtRegisteredClaimNames.Sub, owner.Id.ToString()), new Claim("name", owner.DisplayName), new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())],
+         [new Claim(JwtRegisteredClaimNames.Sub, owner.Id.ToString()), new Claim("name", owner.DisplayName), new Claim(ClaimTypes.Role, owner.Role), new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())],
          now, expires, new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
         var refresh = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
         await db.RefreshSessions.Where(x => x.ExpiresAt <= now).ExecuteDeleteAsync();

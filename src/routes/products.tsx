@@ -66,6 +66,7 @@ function toValues(product?: ProductDto): ProductFormValues {
     stockQuantity: product ? String(product.stockQuantity) : "0",
     reorderLevel: product ? String(product.reorderLevel) : "0",
     unitPrice: product ? String(product.unitPrice) : "0",
+    status: product?.status ?? "-",
   };
 }
 
@@ -142,6 +143,7 @@ function ProductsRoute() {
       stockQuantity: Math.max(0, Math.floor(Number(values.stockQuantity) || 0)),
       reorderLevel: Math.max(0, Math.floor(Number(values.reorderLevel) || 0)),
       unitPrice: Number(values.unitPrice) || 0,
+      status: values.status === "-" ? "In stock" : values.status,
     };
     save.mutate(request);
   }

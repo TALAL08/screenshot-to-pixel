@@ -1,7 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 namespace Ledgerly.Api.Contracts;
 
-public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
+// Sign in with either an email address or a username; Username wins when both are sent.
+public record LoginRequest([StringLength(200)] string? Email, [StringLength(100)] string? Username, [Required] string Password);
+public record CreateUserRequest(
+ [Required, StringLength(200)] string DisplayName,
+ [Required, StringLength(50, MinimumLength = 3), RegularExpression("^[a-zA-Z0-9._-]+$", ErrorMessage = "Username may contain letters, numbers, dots, dashes and underscores.")] string Username,
+ [EmailAddress, StringLength(200)] string? Email,
+ [Required, StringLength(128, MinimumLength = 8)] string Password);
 public record RefreshRequest([Required] string RefreshToken);
 public record PartyRequest(
  [Required, StringLength(200)] string Name, [StringLength(200)] string? Company,

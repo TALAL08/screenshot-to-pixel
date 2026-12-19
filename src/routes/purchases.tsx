@@ -44,9 +44,11 @@ function toViewData(purchase: PurchaseDto): DocumentViewData {
     discount: purchase.discount,
     grandTotal: purchase.grandTotal,
     amountPaid: purchase.amountPaid,
+    amountReceivedOnOrder: purchase.amountReceivedOnOrder,
     remaining: purchase.payable,
     deletedAt: purchase.deletedAt,
     items: purchase.items,
+    payments: purchase.payments,
   };
 }
 

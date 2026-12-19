@@ -50,9 +50,21 @@ export interface DocumentViewData {
   total: number;
   discount: number;
   grandTotal: number;
+  /** Every payment applied to the document, from any screen. */
   amountPaid: number;
+  /** The part entered as "Amount received/paid" on the order form; what the form edits. */
+  amountReceivedOnOrder: number;
   remaining: number;
   deletedAt: string | null;
+  payments: Array<{
+    paymentId: string;
+    reference: string;
+    paymentDate: string;
+    method: string;
+    source: "Order" | "Invoice" | "Manual";
+    paymentAmount: number;
+    appliedAmount: number;
+  }>;
   items: Array<{
     id: string;
     productId: string;
@@ -104,6 +116,12 @@ function statusTone(status: string): string {
   if (status === "Partially Paid") return "bg-warning/10 text-warning";
   return "bg-muted text-muted-foreground";
 }
+
+const paymentSourceLabel: Record<DocumentViewData["payments"][number]["source"], string> = {
+  Order: "On order",
+  Invoice: "Recorded here",
+  Manual: "Payment records",
+};
 
 function newLine(): DocumentLine {
   return { key: crypto.randomUUID(), productId: "", quantity: "1", weightKg: "", unitPrice: "" };
@@ -197,13 +215,13 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
     enabled: formOpen,
   });
 
-
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: [config.moduleKey] });
     await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     await queryClient.invalidateQueries({ queryKey: ["reports"] });
     await queryClient.invalidateQueries({ queryKey: ["customers"] });
     await queryClient.invalidateQueries({ queryKey: ["vendors"] });
+    await queryClient.invalidateQueries({ queryKey: ["payments"] });
   };
 
   const saveMutation = useMutation({
@@ -267,7 +285,8 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
       issueDate: doc.issueDate,
       dueDate: doc.dueDate,
       discount: doc.discount ? String(doc.discount) : "",
-      paidAmount: doc.amountPaid ? String(doc.amountPaid) : "",
+      // The form edits only this order's own payment; money applied from other payments is kept.
+      paidAmount: doc.amountReceivedOnOrder ? String(doc.amountReceivedOnOrder) : "",
       paymentMethod: doc.paymentMethod || paymentMethods[0],
       weightNote: doc.weightNote,
       descriptionTotal: doc.items.length === 0 ? String(doc.total) : "",
@@ -289,7 +308,12 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
   const grandTotal =
     (descriptionOnlyMode ? Number(values.descriptionTotal) || 0 : itemsTotal) - discount;
   const paidAmount = Number(values.paidAmount) || 0;
-  const remaining = grandTotal - paidAmount;
+  const editingDoc = editingId ? rows.find((row) => row.id === editingId) : undefined;
+  // Payments recorded on the invoice or applied from Payment Records stay applied when editing.
+  const otherApplied = editingDoc
+    ? Math.max(0, editingDoc.amountPaid - editingDoc.amountReceivedOnOrder)
+    : 0;
+  const remaining = grandTotal - paidAmount - otherApplied;
   const view = viewQuery.data;
 
   function validateForm(v: DocumentFormValues, descriptionOnly: boolean): DocumentFieldErrors {
@@ -312,6 +336,11 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
     }
     if (Number(v.discount) < 0) errors.discount = "Discount cannot be negative.";
     if (Number(v.paidAmount) < 0) errors.paidAmount = "Amount cannot be negative.";
+    else if (Number(v.paidAmount) > 0 && Number(v.paidAmount) > grandTotal - otherApplied + 0.001)
+      errors.paidAmount =
+        otherApplied > 0
+          ? `At most ${formatAmount(Math.max(0, grandTotal - otherApplied))} after ${formatAmount(otherApplied)} already applied from other payments.`
+          : "Amount cannot exceed the grand total.";
     return errors;
   }
 
@@ -331,7 +360,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
       Object.values(line).some(Boolean),
     );
 
-    if (Object.keys(nextErrors.lines).length > 0 || lineErrors) return;
+    if (Object.keys(nextErrors.lines).length > 0 || lineErrors || nextErrors.paidAmount) return;
 
     saveMutation.mutate({
       partyId: values.partyId || undefined,
@@ -674,6 +703,43 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                       <span className="tabular-nums">{formatAmount(view.remaining)}</span>
                     </div>
                   </div>
+
+                  {view.payments.length > 0 && (
+                    <div className="no-print space-y-2">
+                      <p className="text-xs font-semibold">Payments applied</p>
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-muted/45">
+                          <tr className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                            <th className="px-3 py-2 font-semibold">Payment</th>
+                            <th className="px-3 py-2 font-semibold">Date</th>
+                            <th className="px-3 py-2 font-semibold">Method</th>
+                            <th className="px-3 py-2 font-semibold">Entered</th>
+                            <th className="px-3 py-2 text-right font-semibold">Applied</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/60">
+                          {view.payments.map((payment) => (
+                            <tr key={payment.paymentId}>
+                              <td className="px-3 py-2 font-medium">{payment.reference}</td>
+                              <td className="px-3 py-2">{formatShortDate(payment.paymentDate)}</td>
+                              <td className="px-3 py-2">{payment.method}</td>
+                              <td className="px-3 py-2 text-muted-foreground">
+                                {paymentSourceLabel[payment.source]}
+                              </td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                                {formatAmount(payment.appliedAmount)}
+                                {payment.appliedAmount !== payment.paymentAmount && (
+                                  <span className="block text-[10px] font-normal text-muted-foreground">
+                                    of {formatAmount(payment.paymentAmount)}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
 
                 {view.remaining > 0 && !view.deletedAt && (
@@ -811,9 +877,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  hint={
-                    config.partyRequired ? '' : "Optional — leave empty for walk-in sales."
-                  }
+                  hint={config.partyRequired ? "" : "Optional — leave empty for walk-in sales."}
                   id="doc-party"
                   label={config.partyLabel}
                 >
@@ -1121,7 +1185,11 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                   />
                 </Field>
                 <Field
-                  hint="Optional — supports partial payment."
+                  hint={
+                    otherApplied > 0
+                      ? `This order's own payment. ${formatAmount(otherApplied)} from other payments stays applied.`
+                      : "Optional — supports partial payment."
+                  }
                   id="doc-paid"
                   label={config.moduleKey === "sales" ? "Amount received" : "Amount paid"}
                 >
@@ -1164,7 +1232,7 @@ export function DocumentsPage({ config }: { config: DocumentsPageConfig }) {
                   type="button"
                 >
                   Cancel
-                </button>                
+                </button>
                 <button
                   className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                   disabled={saveMutation.isPending}

@@ -1,5 +1,6 @@
+
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 
 import { RouteErrorState, RouteNotFoundState } from "@/components/common/route-states";
 import { ModuleListPage } from "@/components/workspace/module-list-page";
@@ -21,6 +22,17 @@ export const Route = createFileRoute("/reports")({
 });
 
 function ReportsRoute() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isCustomerLedger = pathname.replace(/\/$/, "") === "/reports/customer-ledger";
+
+  if (isCustomerLedger) {
+    return <Outlet />;
+  }
+
+  return <ReportsIndex />;
+}
+
+function ReportsIndex() {
   const { data } = useSuspenseQuery(reportPageQueryOptions());
   return <ModuleListPage module="reports" data={data} />;
 }

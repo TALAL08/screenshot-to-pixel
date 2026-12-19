@@ -36,13 +36,13 @@ public class WorkspaceController(LedgerlyDbContext db, ReportingService reportin
     [HttpGet("api/users/me")]
     public async Task<object> Me()
     {
-        var o = await db.Owners.SingleAsync(x => x.Id == OwnerId); return new { o.Id, o.DisplayName, o.Email };
+        var o = await db.Owners.SingleAsync(x => x.Id == OwnerId); return new { o.Id, o.DisplayName, o.Email, o.Username, o.Role };
     }
     [HttpPut("api/users/me")]
     public async Task<object> SaveMe(ProfileRequest r)
     {
         var o = await db.Owners.SingleAsync(x => x.Id == OwnerId); o.DisplayName = r.DisplayName.Trim(); o.Email = r.Email.Trim().ToLowerInvariant();
-        workspace.Audit("Updated", "Owner", o.Id); await db.SaveChangesAsync(); return new { o.Id, o.DisplayName, o.Email };
+        workspace.Audit("Updated", "Owner", o.Id); await db.SaveChangesAsync(); return new { o.Id, o.DisplayName, o.Email, o.Username, o.Role };
     }
     [HttpGet("api/audit-logs")]
     public async Task<object> Audit([FromQuery] ListQuery q)

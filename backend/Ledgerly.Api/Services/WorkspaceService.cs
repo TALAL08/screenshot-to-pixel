@@ -4,15 +4,16 @@ using Ledgerly.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 namespace Ledgerly.Api.Services;
 
-public class WorkspaceService(LedgerlyDbContext db)
+public class WorkspaceService(LedgerlyDbContext db, PaymentAllocator allocator)
 {
     public IQueryable<Party> Parties(string kind) => db.Parties.Where(x => x.Kind == kind);
-    // Live balances count only non-deleted documents and payments.
+    // Live balance = opening balance + grand totals (after discount) of live documents
+    // − live payments. Payments include those entered on orders, on documents and on Payment
+    // Records, so every rupee is counted exactly once whatever screen it came from.
     public Task<decimal> Balance(Guid id) => db.Parties.Where(p => p.Id == id).Select(p =>
      p.OpeningBalance
-     + (db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Total) ?? 0)
-     - (db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)
-     - (db.Set<DocumentPayment>().Where(x => x.Document.PartyId == id && x.DeletedAt == null && x.Document.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
+     + (db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)(x.Total - x.Discount)) ?? 0)
+     - (db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0)).SingleAsync();
     public void Audit(string action, string entity, Guid id) => db.AuditLogs.Add(new AuditLog { Action = action, Entity = entity, EntityId = id.ToString() });
     public async Task<object> PartyDto(Party p)
     {
@@ -52,28 +53,64 @@ public class WorkspaceService(LedgerlyDbContext db)
         if (await db.Documents.AnyAsync(x => x.DeletedAt == null && x.Items.Any(i => i.ProductId == id))) throw new BusinessException("A product with active accounting history cannot be deleted.", 409);
         db.Products.Remove(p); Audit("Deleted", "Product", id); await db.SaveChangesAsync();
     }
-    public async Task<Document> GetDocument(string kind, Guid id) => await db.Documents.Include(x => x.Party).Include(x => x.Items).ThenInclude(i => i.Product).Include(x => x.Payments).SingleOrDefaultAsync(x => x.Id == id && x.Kind == kind) ?? throw new BusinessException("Document not found.", 404);
+    // Payment status of a document from its live allocations.
     public async Task<string> SaleStatus(Document d)
     {
-        var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
-        if (paid >= d.Total) return "Paid";
-        if (paid > 0) return "Partially Paid";
-        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
+        var paid = await db.PaymentAllocations.Where(a => a.DocumentId == d.Id && a.DeletedAt == null && a.Payment.DeletedAt == null).SumAsync(a => (decimal?)a.Amount) ?? 0;
+        return DocumentsService.StatusOf(d, paid);
     }
-    public static object PaymentDto(Payment p) => new { p.Id, p.Reference, PartyName = p.Party.Name, PartyType = p.Party.Kind, p.PaymentDate, p.Method, Status = "Completed", p.Amount };
+    public static IQueryable<Payment> PaymentsWithAllocations(LedgerlyDbContext db) => db.Payments
+        .Include(x => x.Party).Include(x => x.SourceDocument)
+        .Include(x => x.Allocations.Where(a => a.DeletedAt == null)).ThenInclude(a => a.Document);
+
+    // Requires Party, SourceDocument and live Allocations (with Document) to be loaded.
+    public static object PaymentDto(Payment p)
+    {
+        var allocations = p.Allocations.Where(a => a.DeletedAt == null)
+            .OrderBy(a => a.Document == null ? DateOnly.MinValue : a.Document.Date).ThenBy(a => a.Document == null ? "" : a.Document.Number)
+            .Select(a => new
+            {
+                a.DocumentId,
+                DocumentNumber = a.Document?.Number ?? "Opening balance",
+                DocumentDate = a.Document?.Date,
+                a.Amount
+            }).ToList();
+        var allocated = BusinessRules.Money(allocations.Sum(a => a.Amount));
+        var partyType = p.Party?.Kind ?? (p.SourceDocument?.Kind == "Purchase" ? "Vendor" : "Customer");
+        return new
+        {
+            p.Id, p.Reference, p.PartyId, PartyName = p.Party?.Name ?? "Walk-in customer", PartyType = partyType,
+            p.PaymentDate, p.Method, Status = p.DeletedAt is null ? "Completed" : "Deleted", p.Amount,
+            p.Source, p.SourceDocumentId, SourceDocumentNumber = p.SourceDocument?.Number,
+            AllocatedAmount = allocated, UnallocatedAmount = BusinessRules.Money(p.Amount - allocated),
+            Allocations = allocations, p.DeletedAt
+        };
+    }
+
+    // A payment entered on Payment Records is applied FIFO: opening balance, then the oldest
+    // open documents by date and number (see AllocationEngine).
     public async Task<Payment> CreatePayment(PaymentRequest r)
     {
         if (r.PaymentDate == default || r.PaymentDate > DateOnly.FromDateTime(DateTime.UtcNow)) throw new BusinessException("Payment date must be valid and not in the future.");
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var party = await GetParty(r.PartyType, r.PartyId);
         BusinessRules.CheckPayment(await Balance(party.Id), r.Amount);
-        var p = new Payment { Party = party, Amount = r.Amount, PaymentDate = r.PaymentDate, Method = r.Method, Reference = $"PAY-{Guid.NewGuid():N}" };
-        db.Payments.Add(p); Audit("Recorded", "Payment", p.Id); await db.SaveChangesAsync(); await tx.CommitAsync(); return p;
+        var p = new Payment { Party = party, PartyId = party.Id, Amount = r.Amount, PaymentDate = r.PaymentDate, Method = r.Method, Source = PaymentSources.Manual, Reference = $"PAY-{Guid.NewGuid():N}" };
+        db.Payments.Add(p); Audit("Recorded", "Payment", p.Id);
+        party.LastActivityAt = r.PaymentDate > party.LastActivityAt ? r.PaymentDate : party.LastActivityAt;
+        await db.SaveChangesAsync();
+        await allocator.Reallocate(party.Id);
+        await tx.CommitAsync();
+        db.ChangeTracker.Clear();
+        return await PaymentsWithAllocations(db).SingleAsync(x => x.Id == p.Id);
     }
+
+    public async Task<Payment> GetPayment(Guid id) =>
+        await PaymentsWithAllocations(db).SingleOrDefaultAsync(x => x.Id == id) ?? throw new BusinessException("Payment not found.", 404);
     public async Task<PageResult<LedgerEntry>> Ledger(string kind, Guid id, ListQuery q)
     {
         var party = await GetParty(kind, id);
-        var entries = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Select(x => new { x.Id, x.Date, Description = x.Kind, Reference = x.Number, Debit = x.Total, Credit = 0m })
+        var entries = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null).Select(x => new { x.Id, x.Date, Description = x.Kind, Reference = x.Number, Debit = x.Total - x.Discount, Credit = 0m })
          .Concat(db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null).Select(x => new { x.Id, Date = x.PaymentDate, Description = "Payment", x.Reference, Debit = 0m, Credit = x.Amount }));
         // Opening balance has an explicit entry and sorting is deterministic.
         var opening = new LedgerEntry(party.Id, DateOnly.MinValue, "Opening balance", "OPENING", party.OpeningBalance, 0, party.OpeningBalance);
@@ -89,61 +126,35 @@ public class WorkspaceService(LedgerlyDbContext db)
         foreach (var e in rows) { balance += e.Debit - e.Credit; result.Add(new(e.Id, e.Date, e.Description, e.Reference, e.Debit, e.Credit, balance)); }
         return new(result, total, q.Page, q.PageSize);
     }
-    public string PurchaseStatus(Document d)
-    {
-        var paid = d.PaidAmount + (db.DocumentPayments.Where(x => x.DocumentId == d.Id && x.DeletedAt == null).Sum(x => (decimal?)x.Amount) ?? 0);
-        if (paid >= d.Total) return "Paid";
-        if (paid > 0) return "Partially Paid";
-        return d.DueDate < DateOnly.FromDateTime(DateTime.UtcNow) ? "Overdue" : "Unpaid";
-    }
-    public async Task<object> DocumentDto(Document d)
-    {
-        var paid = d.PaidAmount + d.Payments.Where(x => x.DeletedAt == null).Sum(x => x.Amount);
-        var grandTotal = BusinessRules.Money(d.Total - d.Discount);
-        var status = d.Kind == "Sale" ? await SaleStatus(d) : PurchaseStatus(d);
-        var balance = d.PartyId is null ? 0 : await Balance(d.PartyId.Value);
-        return d.Kind == "Sale" ? (object)new
-        {
-            d.Id, InvoiceNumber = d.Number, CustomerId = d.PartyId, CustomerName = d.Party?.Name ?? "Walk-in customer",
-            IssueDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
-            GrandTotal = grandTotal, AmountPaid = paid, Receivable = BusinessRules.Money(grandTotal - paid), d.Total,
-            d.PaymentMethod, d.DeletedAt, d.WeightNote,
-            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
-        } : new
-        {
-            d.Id, PurchaseNumber = d.Number, VendorId = d.PartyId, VendorName = d.Party?.Name ?? "",
-            OrderDate = d.Date, d.DueDate, d.Description, ItemCount = d.Items.Count, Status = status, d.Discount,
-            GrandTotal = grandTotal, AmountPaid = paid, Payable = BusinessRules.Money(grandTotal - paid), d.Total,
-            d.PaymentMethod, d.DeletedAt, d.WeightNote,
-            Items = d.Items.Select(i => new DocumentItemDto(i.Id, i.ProductId, i.Product.Name, i.Quantity, i.WeightKg, i.UnitPrice, BusinessRules.Money(i.Quantity * i.UnitPrice)))
-        };
-    }
     public async Task<object> CustomerStatement(string kind, Guid id, DateOnly from, DateOnly to)
     {
         if (from > to) throw new BusinessException("The start date cannot be after the end date.");
         var p = await GetParty(kind, id);
-        var sales = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null && x.Kind == "Sale");
-        var partyPayments = db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null);
-        var docPayments = db.Set<DocumentPayment>().Where(x => x.DeletedAt == null && x.Document.PartyId == id && x.Document.DeletedAt == null);
+        var docKind = kind == "Customer" ? "Sale" : "Purchase";
+        var docs = db.Documents.Where(x => x.PartyId == id && x.DeletedAt == null && x.Kind == docKind);
+        var payments = db.Payments.Where(x => x.PartyId == id && x.DeletedAt == null);
 
         // Opening balance reuses the live balance rules, restricted to activity before the start date.
         var opening = p.OpeningBalance
-         + ((await sales.Where(x => x.Date < from).SumAsync(x => (decimal?)x.Total)) ?? 0)
-         - ((await partyPayments.Where(x => x.PaymentDate < from).SumAsync(x => (decimal?)x.Amount)) ?? 0)
-         - ((await docPayments.Where(x => x.PaymentDate < from).SumAsync(x => (decimal?)x.Amount)) ?? 0);
+         + ((await docs.Where(x => x.Date < from).SumAsync(x => (decimal?)(x.Total - x.Discount))) ?? 0)
+         - ((await payments.Where(x => x.PaymentDate < from).SumAsync(x => (decimal?)x.Amount)) ?? 0);
 
-        var periodSales = await sales.Where(x => x.Date >= from && x.Date <= to)
-         .Select(x => new { x.Date, x.Number, Debit = x.Total, Credit = 0m }).ToListAsync();
-        var periodPartyPayments = await partyPayments.Where(x => x.PaymentDate >= from && x.PaymentDate <= to)
-         .Select(x => new { Date = x.PaymentDate, Reference = x.Reference, Debit = 0m, Credit = x.Amount }).ToListAsync();
-        var periodDocPayments = await docPayments.Where(x => x.PaymentDate >= from && x.PaymentDate <= to)
-         .Select(x => new { Date = x.PaymentDate, Reference = x.Document.Number, Debit = 0m, Credit = x.Amount }).ToListAsync();
+        var periodDocs = await docs.Where(x => x.Date >= from && x.Date <= to)
+         .Select(x => new { x.Date, x.Number, Debit = x.Total - x.Discount }).ToListAsync();
+        var periodPayments = await payments.Where(x => x.PaymentDate >= from && x.PaymentDate <= to)
+         .Select(x => new
+         {
+             x.PaymentDate, x.Reference, x.Amount,
+             Applied = x.Allocations.Where(a => a.DeletedAt == null).OrderBy(a => a.Document == null ? DateOnly.MinValue : a.Document.Date)
+                 .Select(a => a.Document == null ? "Opening balance" : a.Document.Number).ToList()
+         }).ToListAsync();
 
-        var merged = periodSales
-         .Select(x => new { x.Date, Reference = x.Number, Description = "Sales Invoice", x.Debit, x.Credit })
-         .Concat(periodPartyPayments.Select(x => new { x.Date, x.Reference, Description = "Payment Received", x.Debit, x.Credit }))
-         .Concat(periodDocPayments.Select(x => new { x.Date, x.Reference, Description = "Payment Received", x.Debit, x.Credit }))
-         .OrderBy(x => x.Date).ThenBy(x => x.Reference).ToList();
+        var docLabel = kind == "Customer" ? "Sales Invoice" : "Purchase Order";
+        var paymentLabel = kind == "Customer" ? "Payment Received" : "Payment Made";
+        var merged = periodDocs
+         .Select(x => new { x.Date, Reference = x.Number, Description = docLabel, x.Debit, Credit = 0m })
+         .Concat(periodPayments.Select(x => new { Date = x.PaymentDate, x.Reference, Description = PaymentDescription(paymentLabel, x.Applied), Debit = 0m, Credit = x.Amount }))
+         .OrderBy(x => x.Date).ThenBy(x => x.Debit > 0 ? 0 : 1).ThenBy(x => x.Reference).ToList();
 
         var balance = opening;
         var rows = new List<object>();
@@ -162,6 +173,15 @@ public class WorkspaceService(LedgerlyDbContext db)
             ClosingBalance = BusinessRules.Money(opening + totalDebit - totalCredit),
             Rows = rows
         };
+    }
+
+    // "Payment Received · INV-001, INV-002" (or "· unapplied credit") so the statement shows
+    // which invoices each payment settled.
+    static string PaymentDescription(string label, List<string> applied)
+    {
+        if (applied.Count == 0) return $"{label} · unapplied credit";
+        var shown = string.Join(", ", applied.Take(3));
+        return applied.Count > 3 ? $"{label} · {shown} +{applied.Count - 3} more" : $"{label} · {shown}";
     }
     public async Task<Document> Receive(Guid id)
     {

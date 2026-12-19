@@ -43,6 +43,7 @@ export const endpoints = {
   },
   settings: "/settings",
   users: {
+    list: "/users",
     current: "/users/me",
   },
   auditLogs: "/audit-logs",

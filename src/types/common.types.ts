@@ -11,7 +11,7 @@ export interface PaginatedResponse<T> {
 
 export interface WorkspaceListRow {
   id: string;
-  primary: string;
+  primary: string | null;
   secondary: string;
   reference: string;
   activity: string;

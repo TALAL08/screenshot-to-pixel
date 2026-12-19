@@ -84,6 +84,13 @@ export const auditPageQueryOptions = () =>
     staleTime,
   });
 
+export const usersListQueryOptions = () =>
+  queryOptions({
+    queryKey: ["users", "list"],
+    queryFn: () => userService.list(),
+    staleTime,
+  });
+
 export const userProfileQueryOptions = () =>
   queryOptions({
     queryKey: ["users", "current"],

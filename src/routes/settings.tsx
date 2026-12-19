@@ -36,7 +36,7 @@ function SettingsRoute() {
       title: "Owner profile",
       description: "Your personal workspace profile.",
       value: profile.displayName,
-      subValue: profile.email || "Set up when owner sign-in is connected",
+      subValue: profile.email || (profile.username ? `@${profile.username}` : "No email set"),
     },
     {
       icon: Wallet,

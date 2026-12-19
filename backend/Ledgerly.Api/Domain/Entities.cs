@@ -36,12 +36,14 @@ public class Document
     public decimal Total { get; set; }
     public string Description { get; set; } = "";
     public decimal Discount { get; set; }
+    // Legacy column kept for schema compatibility. Always 0: money received is stored as
+    // Payment rows and applied to documents through PaymentAllocation rows.
     public decimal PaidAmount { get; set; }
     public string PaymentMethod { get; set; } = "Cash";
     public string WeightNote { get; set; } = "";
     public DateTime? DeletedAt { get; set; }
     public List<DocumentItem> Items { get; set; } = [];
-    public List<DocumentPayment> Payments { get; set; } = [];
+    public List<PaymentAllocation> Allocations { get; set; } = [];
 }
 public class DocumentItem
 {
@@ -53,36 +55,66 @@ public class DocumentItem
     public decimal WeightKg { get; set; }
     public decimal UnitPrice { get; set; }
 }
+// Every receipt from a customer or payment to a vendor, whichever screen it came from.
+// Source tells where it was entered:
+//  - Order:   the "Amount received/paid" captured on the sales or purchase order form
+//             (at most one live Order payment per document);
+//  - Invoice: a payment recorded on one specific document from its detail window;
+//  - Manual:  a payment entered on the Payment Records screen, applied FIFO.
+// Order and Invoice payments are bound to SourceDocumentId and are always applied to it.
 public class Payment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Reference { get; set; } = "";
-    public Guid PartyId { get; set; }
-    public Party Party { get; set; } = null!;
+    // Null only for payments on walk-in sales that have no customer.
+    public Guid? PartyId { get; set; }
+    public Party? Party { get; set; }
     public DateOnly PaymentDate { get; set; }
     public string Method { get; set; } = "Cash";
     public decimal Amount { get; set; }
+    public string Source { get; set; } = PaymentSources.Manual;
+    public Guid? SourceDocumentId { get; set; }
+    public Document? SourceDocument { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? DeletedAt { get; set; }
+    public List<PaymentAllocation> Allocations { get; set; } = [];
 }
 
-// A payment recorded against one document. Full, partial, or over-time installments all
-// reduce the document's receivable/payable; party balances aggregate across these.
-public class DocumentPayment
+public static class PaymentSources
+{
+    public const string Order = "Order";
+    public const string Invoice = "Invoice";
+    public const string Manual = "Manual";
+}
+
+// The part of a payment applied to one document (DocumentId = null means the party's
+// opening balance). Rows are never edited in place: a changed allocation is soft-deleted
+// and replaced, so the history of how a payment was applied is kept.
+public class PaymentAllocation
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid DocumentId { get; set; }
-    public Document Document { get; set; } = null!;
-    public DateOnly PaymentDate { get; set; }
-    public string Method { get; set; } = "Cash";
+    public Guid PaymentId { get; set; }
+    public Payment Payment { get; set; } = null!;
+    public Guid? DocumentId { get; set; }
+    public Document? Document { get; set; }
     public decimal Amount { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? DeletedAt { get; set; }
 }
 public class Owner
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string DisplayName { get; set; } = "Owner";
-    public string Email { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Username { get; set; }
+    public string Role { get; set; } = UserRoles.Admin;
     public string PasswordHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+public static class UserRoles
+{
+    public const string SystemAdmin = "SystemAdmin";
+    public const string Admin = "Admin";
 }
 public class RefreshSession
 {

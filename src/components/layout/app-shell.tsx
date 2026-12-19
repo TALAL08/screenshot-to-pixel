@@ -13,14 +13,17 @@ import {
   Settings2,
   ShoppingBag,
   Truck,
+  UserCog,
   UsersRound,
   X,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { signOut } from "@/services/auth/authSession";
+import { userProfileQueryOptions } from "@/services/workspace/queryOptions";
 
 const navigationSections = [
   {
@@ -48,11 +51,23 @@ const navigationSections = [
   },
 ];
 
-const allNavigationItems = navigationSections.flatMap((section) => section.items);
+const adminNavigationSection = {
+  label: "Administration",
+  items: [{ label: "Users", to: "/users", icon: UserCog }],
+};
+
+const allNavigationItems = [...navigationSections, adminNavigationSection].flatMap(
+  (section) => section.items,
+);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { data: profile } = useQuery(userProfileQueryOptions());
+  const sections =
+    profile?.role === "SystemAdmin"
+      ? [...navigationSections, adminNavigationSection]
+      : navigationSections;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentPage = allNavigationItems.find((item) => item.to === pathname);
   const pageTitle = pathname === "/settings" ? "Settings" : (currentPage?.label ?? "Workspace");
@@ -87,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-5">
-          {navigationSections.map((section) => (
+          {sections.map((section) => (
             <div className="mb-6" key={section.label}>
               <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/40">
                 {section.label}

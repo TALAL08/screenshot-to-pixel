@@ -1,4 +1,4 @@
-import { ArrowUpRight, CirclePlus, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, CirclePlus, Eye, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { getConfiguredCurrency } from "@/services/api/apiConfig";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -62,6 +62,7 @@ function statusTone(status: string): string {
 
 export interface ModuleListCrud {
   onAdd: () => void;
+  onView?: (id: string) => void;
   onEdit?: (id: string) => void;
   onDelete?: (id: string, label: string) => void;
   addLabel: string;
@@ -149,7 +150,7 @@ export function ModuleListPage({
                   <th className="px-6 py-3 text-right font-semibold">
                     {copy.amountLabel} · {getConfiguredCurrency()}
                   </th>
-                  {crud && (crud.onEdit || crud.onDelete) && (
+                  {crud && (crud.onEdit || crud.onDelete || crud.onView) && (
                     <th className="px-4 py-3 text-right font-semibold">Actions</th>
                   )}
                 </tr>
@@ -173,25 +174,39 @@ export function ModuleListPage({
                     <td className="px-6 py-4 text-right text-[12px] font-semibold tabular-nums">
                       {formatAmount(row.amount)}
                     </td>
-                    {crud?.onEdit && crud?.onDelete && (
+                    {crud && (crud.onEdit || crud.onDelete || crud.onView) && (
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
-                          <button
-                            aria-label={`Edit ${row.primary}`}
-                            className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                            onClick={() => crud.onEdit?.(row.id)}
-                            type="button"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            aria-label={`Delete ${row.primary}`}
-                            className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => crud.onDelete?.(row.id, row.primary)}
-                            type="button"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {crud.onView && (
+                            <button
+                              aria-label={`View ${row.primary}`}
+                              className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                              onClick={() => crud.onView?.(row.id)}
+                              type="button"
+                            >
+                              <Eye size={14} />
+                            </button>
+                          )}
+                          {crud.onEdit && crud.onDelete && (
+                            <>
+                              <button
+                                aria-label={`Edit ${row.primary}`}
+                                className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                                onClick={() => crud.onEdit?.(row.id)}
+                                type="button"
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
+                                aria-label={`Delete ${row.primary}`}
+                                className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => crud.onDelete?.(row.id, row.primary)}
+                                type="button"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     )}
@@ -228,24 +243,38 @@ export function ModuleListPage({
                     <p className="text-[12px] font-semibold tabular-nums">
                       {formatAmount(row.amount)}
                     </p>
-                    {crud?.onEdit && crud?.onDelete && (
+                    {crud && (crud.onEdit || crud.onDelete || crud.onView) && (
                       <div className="flex items-center gap-1">
-                        <button
-                          aria-label={`Edit ${row.primary}`}
-                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                          onClick={() => crud.onEdit?.(row.id)}
-                          type="button"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                        <button
-                          aria-label={`Delete ${row.primary}`}
-                          className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => crud.onDelete?.(row.id, row.primary)}
-                          type="button"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {crud.onView && (
+                          <button
+                            aria-label={`View ${row.primary}`}
+                            className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            onClick={() => crud.onView?.(row.id)}
+                            type="button"
+                          >
+                            <Eye size={14} />
+                          </button>
+                        )}
+                        {crud.onEdit && crud.onDelete && (
+                          <>
+                            <button
+                              aria-label={`Edit ${row.primary}`}
+                              className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                              onClick={() => crud.onEdit?.(row.id)}
+                              type="button"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              aria-label={`Delete ${row.primary}`}
+                              className="rounded-lg p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => crud.onDelete?.(row.id, row.primary)}
+                              type="button"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     )}
                   </div>

@@ -19,9 +19,10 @@ import { customerService } from "@/services/customer/customerService";
 import { settingsService } from "@/services/settings/settingsService";
 import { createPageHead } from "@/lib/page-head";
 import { requireSession } from "@/services/auth/authSession";
-import type { CustomerDto, LedgerStatementDto } from "@/types/ledger-statement.types";
+import type {LedgerStatementDto } from "@/types/ledger-statement.types";
 import { exportStatementExcel, exportStatementPdf } from "@/utils/ledger-statement-export";
 import { formatAmount, formatShortDate } from "@/utils/format";
+import { CustomerDto } from "@/types/customer.types";
 
 export const Route = createFileRoute("/reports/customer-ledger")({
   ssr: false,

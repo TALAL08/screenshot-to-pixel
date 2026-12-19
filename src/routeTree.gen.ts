@@ -20,6 +20,7 @@ import { Route as PurchasesRouteImport } from './routes/purchases'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SalesRouteImport } from './routes/sales'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as VendorsRouteImport } from './routes/vendors'
 import { Route as ReportsCustomerLedgerRouteImport } from './routes/reports.customer-ledger'
 
@@ -78,6 +79,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VendorsRoute = VendorsRouteImport.update({
   id: '/vendors',
   path: '/vendors',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
+  '/users': typeof UsersRoute
   '/vendors': typeof VendorsRoute
   '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
+  '/users': typeof UsersRoute
   '/vendors': typeof VendorsRoute
   '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/reports': typeof ReportsRouteWithChildren
   '/sales': typeof SalesRoute
   '/settings': typeof SettingsRoute
+  '/users': typeof UsersRoute
   '/vendors': typeof VendorsRoute
   '/reports/customer-ledger': typeof ReportsCustomerLedgerRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/settings'
+    | '/users'
     | '/vendors'
     | '/reports/customer-ledger'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/settings'
+    | '/users'
     | '/vendors'
     | '/reports/customer-ledger'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sales'
     | '/settings'
+    | '/users'
     | '/vendors'
     | '/reports/customer-ledger'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   ReportsRoute: typeof ReportsRouteWithChildren
   SalesRoute: typeof SalesRoute
   SettingsRoute: typeof SettingsRoute
+  UsersRoute: typeof UsersRoute
   VendorsRoute: typeof VendorsRoute
 }
 
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vendors': {
       id: '/vendors'
       path: '/vendors'
@@ -317,6 +337,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReportsRoute: ReportsRouteWithChildren,
   SalesRoute: SalesRoute,
   SettingsRoute: SettingsRoute,
+  UsersRoute: UsersRoute,
   VendorsRoute: VendorsRoute,
 }
 export const routeTree = rootRouteImport
